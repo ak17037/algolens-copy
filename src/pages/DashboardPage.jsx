@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import { PROFILES } from '../data/mockData';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 export default function DashboardPage({ profile, onSelectProfile, onNavigate }) {
   const [topicFilter, setTopicFilter] = useState('all');
 
-  const filteredTopics = profile.topicMastery.filter((topic) => {
+  const filteredTopics = profile?.topicMastery?.filter((topic) => {
     if (topicFilter === 'mastered') return topic.score >= 0.85;
     if (topicFilter === 'weak') return topic.score < 0.60;
     return true;
-  });
+  }) || [];
 
   return (
     <section className="page-section" id="p5">
@@ -22,7 +22,7 @@ export default function DashboardPage({ profile, onSelectProfile, onNavigate }) 
           Overview, topic breakdown, and unified KPIs — the whole picture, at a glance.
         </p>
 
-        {/* Dashboard Panel */}
+        {/* Dashboard Main Panel */}
         <div
           className="editorial-panel"
           style={{
@@ -45,37 +45,40 @@ export default function DashboardPage({ profile, onSelectProfile, onNavigate }) 
           >
             <div>
               <div style={{ fontWeight: 800, fontSize: '1.4rem', color: 'var(--ink)' }}>
-                {profile.name}
+                {profile?.name}
               </div>
               <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-dim)', marginTop: '2px' }}>
-                @{profile.handle} · {profile.platformsConnected.join(' · ').toLowerCase()}
+                @{profile?.handle} · {profile?.platformsConnected?.join(' · ').toLowerCase()}
               </div>
             </div>
 
-            {/* Profile Buttons */}
-            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-              <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-faint)' }}>
-                Switch User:
-              </span>
-              {PROFILES.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => onSelectProfile(p)}
-                  style={{
-                    fontSize: '0.74rem',
-                    padding: '5px 12px',
-                    borderRadius: 'var(--radius-full)',
-                    border: '1px solid var(--line)',
-                    background: profile.id === p.id ? 'var(--primary)' : 'var(--paper-2)',
-                    color: profile.id === p.id ? '#fff' : 'var(--ink-dim)',
-                    cursor: 'pointer',
-                    fontWeight: 600
-                  }}
-                >
-                  {p.name.split(' ')[0]}
-                </button>
-              ))}
-            </div>
+            {/* Profile Switcher Buttons */}
+            {onSelectProfile && (
+              <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-faint)' }}>
+                  Switch User:
+                </span>
+                {PROFILES.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => onSelectProfile(p)}
+                    style={{
+                      fontSize: '0.74rem',
+                      padding: '5px 12px',
+                      borderRadius: 'var(--radius-full)',
+                      border: '1px solid var(--line)',
+                      background: profile?.id === p.id ? 'var(--primary)' : 'var(--paper-2)',
+                      color: profile?.id === p.id ? '#fff' : 'var(--ink-dim)',
+                      cursor: 'pointer',
+                      fontWeight: 600,
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    {p.name.split(' ')[0]}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* 4 KPIs Row */}
@@ -94,10 +97,10 @@ export default function DashboardPage({ profile, onSelectProfile, onNavigate }) 
                 Solved
               </div>
               <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '2px', color: 'var(--ink)' }}>
-                {profile.overallSolved}
+                {profile?.overallSolved}
               </div>
               <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--teal)', fontWeight: 600 }}>
-                {profile.platforms.leetcode.solved} LC · {profile.platforms.codeforces.solvedCount} CF
+                {profile?.platforms?.leetcode?.solved} LC · {profile?.platforms?.codeforces?.solvedCount} CF
               </div>
             </div>
 
@@ -106,10 +109,10 @@ export default function DashboardPage({ profile, onSelectProfile, onNavigate }) 
                 Consistency
               </div>
               <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '2px', color: 'var(--ink)' }}>
-                {profile.consistencyRate}%
+                {profile?.consistencyRate}%
               </div>
               <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--gold-dark)', fontWeight: 600 }}>
-                {profile.streakDays}d active streak
+                {profile?.streakDays}d active streak
               </div>
             </div>
 
@@ -118,10 +121,10 @@ export default function DashboardPage({ profile, onSelectProfile, onNavigate }) 
                 Rating
               </div>
               <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '2px', color: 'var(--ink)' }}>
-                {profile.normalizedRating}
+                {profile?.normalizedRating}
               </div>
               <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-dim)' }}>
-                CF: {profile.platforms.codeforces.rating} ({profile.platforms.codeforces.rankTier})
+                CF: {profile?.platforms?.codeforces?.rating} ({profile?.platforms?.codeforces?.rankTier})
               </div>
             </div>
 
@@ -130,10 +133,10 @@ export default function DashboardPage({ profile, onSelectProfile, onNavigate }) 
                 Goal
               </div>
               <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '2px', color: 'var(--primary)' }}>
-                {Math.round(profile.goalProgress)}%
+                {Math.round(profile?.goalProgress || 0)}%
               </div>
               <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 600 }}>
-                {profile.overallSolved} / {profile.targetSolved} problems
+                {profile?.overallSolved} / {profile?.targetSolved} problems
               </div>
             </div>
           </div>
@@ -163,7 +166,8 @@ export default function DashboardPage({ profile, onSelectProfile, onNavigate }) 
                       background: topicFilter === f.id ? 'var(--primary)' : 'var(--paper-2)',
                       color: topicFilter === f.id ? '#fff' : 'var(--ink-dim)',
                       cursor: 'pointer',
-                      fontWeight: 600
+                      fontWeight: 600,
+                      transition: 'all 0.15s ease'
                     }}
                   >
                     {f.label}
@@ -183,7 +187,7 @@ export default function DashboardPage({ profile, onSelectProfile, onNavigate }) 
                     key={topic.name}
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: '110px 1fr 120px 48px',
+                      gridTemplateColumns: '110px 1fr 140px 48px',
                       alignItems: 'center',
                       gap: '16px'
                     }}
@@ -218,56 +222,131 @@ export default function DashboardPage({ profile, onSelectProfile, onNavigate }) 
           </div>
 
           {/* Coach's Summary Note */}
+          {profile?.coachQuotes && profile.coachQuotes.length > 0 && (
+            <div
+              style={{
+                marginTop: '24px',
+                padding: '14px 18px',
+                background: 'var(--primary-light)',
+                borderRadius: 'var(--radius-md)',
+                borderLeft: '4px solid var(--primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '12px'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Key Diagnostic Note:
+                </span>
+                <span style={{ fontSize: '0.92rem', color: 'var(--ink)', fontStyle: 'italic', fontWeight: 500 }}>
+                  "{profile.coachQuotes[0]?.text}"
+                </span>
+              </div>
+              {onNavigate && (
+                <button
+                  onClick={() => onNavigate('p3')}
+                  className="mono"
+                  style={{
+                    fontSize: '0.72rem',
+                    color: 'var(--primary)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontWeight: 700,
+                    textDecoration: 'underline'
+                  }}
+                >
+                  See Analytics Engine →
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Platform Breakdown Cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginTop: '24px' }}>
+          <div className="editorial-panel" style={{ padding: '20px' }}>
+            <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase' }}>
+              LeetCode
+            </span>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--ink)' }}>
+              {profile?.platforms?.leetcode?.contestRating} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--ink-dim)' }}>Elo</span>
+            </div>
+            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-dim)', marginTop: '6px' }}>
+              Easy: {profile?.platforms?.leetcode?.easy} · Med: {profile?.platforms?.leetcode?.medium} · Hard: {profile?.platforms?.leetcode?.hard}
+            </div>
+          </div>
+
+          <div className="editorial-panel" style={{ padding: '20px' }}>
+            <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--gold-dark)', fontWeight: 700, textTransform: 'uppercase' }}>
+              Codeforces
+            </span>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--ink)' }}>
+              {profile?.platforms?.codeforces?.rating} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--gold-dark)' }}>{profile?.platforms?.codeforces?.rankTier}</span>
+            </div>
+            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-dim)', marginTop: '6px' }}>
+              Max: {profile?.platforms?.codeforces?.maxRating} · Contests: {profile?.platforms?.codeforces?.contestsCount}
+            </div>
+          </div>
+
+          <div className="editorial-panel" style={{ padding: '20px' }}>
+            <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--teal)', fontWeight: 700, textTransform: 'uppercase' }}>
+              CodeChef
+            </span>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--ink)' }}>
+              {profile?.platforms?.codechef?.stars} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--teal)' }}>({profile?.platforms?.codechef?.rating})</span>
+            </div>
+            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-dim)', marginTop: '6px' }}>
+              Global Rank: #{profile?.platforms?.codechef?.globalRank?.toLocaleString()}
+            </div>
+          </div>
+
+          <div className="editorial-panel" style={{ padding: '20px' }}>
+            <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink-dim)', fontWeight: 700, textTransform: 'uppercase' }}>
+              GeeksforGeeks
+            </span>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--ink)' }}>
+              {profile?.platforms?.gfg?.score} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--ink-dim)' }}>pts</span>
+            </div>
+            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-dim)', marginTop: '6px' }}>
+              Institute Rank: #{profile?.platforms?.gfg?.instituteRank}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Navigation CTA */}
+        {onNavigate && (
           <div
             style={{
-              marginTop: '24px',
-              padding: '14px 18px',
-              background: 'var(--primary-light)',
-              borderRadius: 'var(--radius-md)',
-              borderLeft: '4px solid var(--primary)',
               display: 'flex',
-              alignItems: 'center',
               justifyContent: 'space-between',
+              alignItems: 'center',
+              marginTop: '36px',
+              paddingTop: '20px',
+              borderTop: '1px solid var(--line)',
               flexWrap: 'wrap',
               gap: '12px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase' }}>
-                Key Diagnostic Note:
-              </span>
-              <span style={{ fontSize: '0.92rem', color: 'var(--ink)', fontStyle: 'italic', fontWeight: 500 }}>
-                "{profile.coachQuotes[0]?.text}"
-              </span>
-            </div>
             <button
-              onClick={() => onNavigate('p3')}
-              className="mono"
-              style={{
-                fontSize: '0.72rem',
-                color: 'var(--primary)',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                fontWeight: 700,
-                textDecoration: 'underline'
-              }}
+              onClick={() => onNavigate('p4')}
+              className="editorial-button secondary"
             >
-              See Analytics Engine →
+              <ArrowLeft size={14} />
+              <span>Back to Goals &amp; Readiness</span>
+            </button>
+            <button
+              onClick={() => onNavigate('p6')}
+              className="editorial-button"
+            >
+              <span>Explore Tech Stack Syllabus</span>
+              <ArrowRight size={14} />
             </button>
           </div>
-        </div>
-
-        {/* Step Forward Action */}
-        <div style={{ marginTop: '28px', display: 'flex', justifyContent: 'flex-end' }}>
-          <button
-            onClick={() => onNavigate('p6')}
-            className="editorial-button"
-          >
-            <span>Inspect Tech Stack</span>
-            <ArrowRight size={14} />
-          </button>
-        </div>
+        )}
       </div>
     </section>
   );

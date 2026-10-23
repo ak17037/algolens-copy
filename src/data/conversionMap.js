@@ -37,7 +37,7 @@ export const DIFFICULTY_TIERS = [
 
 export function convertScore(sourcePlatform, value) {
   const val = Number(value);
-  
+
   if (sourcePlatform === 'leetcode_rating') {
     // LC Contest rating to other platforms
     const cfRating = Math.round(Math.max(800, (val - 1200) * 0.85 + 900));

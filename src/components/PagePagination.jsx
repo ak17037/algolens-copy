@@ -77,7 +77,7 @@ export default function PagePagination({ activePageId, onNavigate }) {
           })}
         </div>
         <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-dim)' }}>
-          Page {SIDEBAR_ITEMS[currentIndex]?.num} of 06
+          Page {SIDEBAR_ITEMS[currentIndex]?.num || '01'} of {String(SIDEBAR_ITEMS.length).padStart(2, '0')}
         </span>
       </div>
 

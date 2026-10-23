@@ -1,44 +1,44 @@
 import React, { useState } from 'react';
-import { ArrowRight, Target, Briefcase } from 'lucide-react';
+import { Target, Briefcase, ArrowLeft, ArrowRight } from 'lucide-react';
 
 export default function GoalsReadinessPage({ profile, onNavigate }) {
-  const [targetGoal, setTargetGoal] = useState(profile.targetSolved || 500);
+  const [targetGoal, setTargetGoal] = useState(profile?.targetSolved || 500);
   const [selectedRole, setSelectedRole] = useState('faang');
 
-  const solved = profile.overallSolved;
+  const solved = profile?.overallSolved || 324;
   const progressPercent = Math.min(100, Math.round((solved / targetGoal) * 100));
   const problemsRemaining = Math.max(0, targetGoal - solved);
-  const weeksToTarget = Math.ceil(problemsRemaining / 20);
+  const weeksToTarget = Math.max(1, Math.ceil(problemsRemaining / 20));
 
   const companyBenchmarks = {
     faang: {
       title: 'Tier-1 Big Tech (Google, Meta, Amazon)',
-      overall: profile.readinessByRole?.faang || 64,
+      overall: profile?.readinessByRole?.faang || 64,
       topics: [
         { name: 'Arrays & Strings', current: 95, target: 90 },
-        { name: 'Trees & BST', current: 60, target: 80 },
-        { name: 'Graphs & BFS/DFS', current: 40, target: 75 },
-        { name: 'Dynamic Programming', current: 30, target: 70 }
+        { name: 'Trees & BST', current: Math.round((profile?.topicMastery?.find(t => t.name === 'Trees')?.score || 0.45) * 100), target: 80 },
+        { name: 'Graphs & BFS/DFS', current: Math.round((profile?.topicMastery?.find(t => t.name === 'Graphs')?.score || 0.40) * 100), target: 75 },
+        { name: 'Dynamic Programming', current: Math.round((profile?.topicMastery?.find(t => t.name === 'DP')?.score || 0.30) * 100), target: 70 }
       ]
     },
     fintech: {
       title: 'Quant & High Frequency Trading',
-      overall: profile.readinessByRole?.fintech || 58,
+      overall: profile?.readinessByRole?.fintech || 58,
       topics: [
         { name: 'Arrays & Math', current: 90, target: 95 },
-        { name: 'Trees & Bitmasks', current: 55, target: 85 },
-        { name: 'Graphs & Flow', current: 38, target: 80 },
-        { name: 'DP & Combinatorics', current: 35, target: 85 }
+        { name: 'Trees & Bitmasks', current: Math.round((profile?.topicMastery?.find(t => t.name === 'Trees')?.score || 0.45) * 100) + 10, target: 85 },
+        { name: 'Graphs & Flow', current: Math.round((profile?.topicMastery?.find(t => t.name === 'Graphs')?.score || 0.40) * 100), target: 80 },
+        { name: 'DP & Combinatorics', current: Math.round((profile?.topicMastery?.find(t => t.name === 'DP')?.score || 0.30) * 100) + 5, target: 85 }
       ]
     },
     startups: {
       title: 'High-Growth Unicorn Startups',
-      overall: profile.readinessByRole?.startups || 76,
+      overall: profile?.readinessByRole?.startups || 76,
       topics: [
         { name: 'Arrays & HashMaps', current: 95, target: 85 },
-        { name: 'Trees & Recursion', current: 65, target: 70 },
-        { name: 'Graphs & Systems', current: 45, target: 60 },
-        { name: 'Practical DP', current: 35, target: 50 }
+        { name: 'Trees & Recursion', current: Math.round((profile?.topicMastery?.find(t => t.name === 'Trees')?.score || 0.45) * 100) + 20, target: 70 },
+        { name: 'Graphs & Systems', current: Math.round((profile?.topicMastery?.find(t => t.name === 'Graphs')?.score || 0.40) * 100) + 15, target: 60 },
+        { name: 'Practical DP', current: Math.round((profile?.topicMastery?.find(t => t.name === 'DP')?.score || 0.30) * 100) + 10, target: 50 }
       ]
     }
   };
@@ -96,12 +96,33 @@ export default function GoalsReadinessPage({ profile, onNavigate }) {
               </div>
               <input
                 type="range"
-                min="350"
+                min="200"
                 max="1000"
                 step="25"
                 value={targetGoal}
                 onChange={(e) => setTargetGoal(Number(e.target.value))}
               />
+
+              <div style={{ display: 'flex', gap: '6px', marginTop: '12px' }}>
+                {[400, 500, 650, 800].map((num) => (
+                  <button
+                    key={num}
+                    onClick={() => setTargetGoal(num)}
+                    style={{
+                      fontSize: '0.7rem',
+                      padding: '3px 10px',
+                      borderRadius: 'var(--radius-full)',
+                      border: '1px solid var(--line)',
+                      background: targetGoal === num ? 'var(--primary)' : 'var(--paper-2)',
+                      color: targetGoal === num ? '#fff' : 'var(--ink-dim)',
+                      cursor: 'pointer',
+                      fontWeight: 600
+                    }}
+                  >
+                    {num}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -115,7 +136,7 @@ export default function GoalsReadinessPage({ profile, onNavigate }) {
             </div>
 
             {/* Benchmark Switcher Tabs */}
-            <div style={{ display: 'flex', gap: '6px', margin: '14px 0 16px' }}>
+            <div style={{ display: 'flex', gap: '6px', margin: '14px 0 16px', flexWrap: 'wrap' }}>
               {[
                 { id: 'faang', label: 'FAANG / Tier-1' },
                 { id: 'fintech', label: 'FinTech / Quant' },
@@ -132,7 +153,8 @@ export default function GoalsReadinessPage({ profile, onNavigate }) {
                     background: selectedRole === tab.id ? 'var(--primary)' : 'var(--paper-2)',
                     color: selectedRole === tab.id ? '#fff' : 'var(--ink-dim)',
                     cursor: 'pointer',
-                    fontWeight: 600
+                    fontWeight: 600,
+                    transition: 'all 0.15s ease'
                   }}
                 >
                   {tab.label}
@@ -161,7 +183,7 @@ export default function GoalsReadinessPage({ profile, onNavigate }) {
                       style={{
                         height: '100%',
                         background: item.current >= item.target ? 'var(--teal)' : 'var(--gold)',
-                        width: `${item.current}%`,
+                        width: `${Math.min(100, item.current)}%`,
                         borderRadius: 'var(--radius-full)',
                         transition: 'width 0.3s ease'
                       }}
@@ -174,19 +196,50 @@ export default function GoalsReadinessPage({ profile, onNavigate }) {
                 </div>
               ))}
             </div>
+
+            <div style={{ marginTop: '16px', display: 'flex', alignItems: 'center', gap: '14px', fontSize: '0.7rem' }} className="mono">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--teal)' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--teal)' }} />
+                Target Met
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--gold-dark)' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--gold)' }} />
+                Needs Focus
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Step Forward Action */}
-        <div style={{ marginTop: '28px', display: 'flex', justifyContent: 'flex-end' }}>
-          <button
-            onClick={() => onNavigate('p5')}
-            className="editorial-button"
+        {/* Footer Navigation CTA */}
+        {onNavigate && (
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginTop: '36px',
+              paddingTop: '20px',
+              borderTop: '1px solid var(--line)',
+              flexWrap: 'wrap',
+              gap: '12px'
+            }}
           >
-            <span>View Full Live Dashboard</span>
-            <ArrowRight size={14} />
-          </button>
-        </div>
+            <button
+              onClick={() => onNavigate('p3')}
+              className="editorial-button secondary"
+            >
+              <ArrowLeft size={14} />
+              <span>Back to Analytics Engine</span>
+            </button>
+            <button
+              onClick={() => onNavigate('p5')}
+              className="editorial-button"
+            >
+              <span>Explore Live Dashboard</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

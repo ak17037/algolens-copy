@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { TECH_STACK } from '../data/mockData';
-import { Layers, CheckCircle, ArrowUp } from 'lucide-react';
+import { Layers, CheckCircle, ArrowUp, ArrowLeft, ArrowRight } from 'lucide-react';
 
 export default function TechStackPage({ onScrollTop, onNavigate }) {
   const [selectedLayerIndex, setSelectedLayerIndex] = useState(0);
@@ -8,12 +8,12 @@ export default function TechStackPage({ onScrollTop, onNavigate }) {
   return (
     <section className="page-section" id="p6">
       <div className="wrap">
-        <div className="idx">06 — TECH STACK</div>
+        <div className="idx">06 — TECH STACK &amp; SYLLABUS</div>
         <h2 className="editorial-h2" style={{ marginTop: '10px' }}>
-          What powers it.
+          Built on Core Frontend &amp; React Fundamentals.
         </h2>
         <p className="editorial-lede">
-          A conventional, well-understood stack — nothing exotic, chosen to be built and maintained by a small team.
+          Structured around key syllabus benchmarks: Semantic HTML &amp; CSS, Modern JavaScript &amp; GitHub, DOM Manipulation, and React Component Architecture.
         </p>
 
         {/* 4 Cards Grid */}
@@ -82,7 +82,7 @@ export default function TechStackPage({ onScrollTop, onNavigate }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Layers size={16} color="var(--primary)" />
               <span style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--ink)' }}>
-                Architecture Blueprint: {TECH_STACK[selectedLayerIndex].layer}
+                Syllabus &amp; Implementation Breakdown: {TECH_STACK[selectedLayerIndex].layer}
               </span>
             </div>
             <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 600 }}>
@@ -96,15 +96,16 @@ export default function TechStackPage({ onScrollTop, onNavigate }) {
                 key={tech.name}
                 style={{
                   background: 'var(--paper-2)',
-                  padding: '12px 14px',
-                  borderRadius: 'var(--radius-md)'
+                  padding: '14px 16px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--line)'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-                  <CheckCircle size={13} color="var(--teal)" />
-                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--ink)' }}>{tech.name}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+                  <CheckCircle size={14} color="var(--teal)" />
+                  <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ink)' }}>{tech.name}</span>
                 </div>
-                <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-dim)', lineHeight: 1.4 }}>
+                <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-dim)', lineHeight: 1.45 }}>
                   {tech.role}
                 </div>
               </div>
@@ -116,38 +117,44 @@ export default function TechStackPage({ onScrollTop, onNavigate }) {
         <div
           style={{
             marginTop: '36px',
-            padding: '20px 0',
+            paddingTop: '20px',
             borderTop: '1px solid var(--line)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: '16px'
+            gap: '12px'
           }}
         >
-          <div style={{ display: 'flex', gap: '12px' }}>
-            <button
-              onClick={() => onNavigate('p1')}
-              className="editorial-button"
-            >
-              <span>Back to Overview (01)</span>
-            </button>
+          {onNavigate && (
             <button
               onClick={() => onNavigate('p5')}
               className="editorial-button secondary"
             >
-              <span>Open Dashboard (05)</span>
+              <ArrowLeft size={14} />
+              <span>Back to Dashboard</span>
+            </button>
+          )}
+
+          <div style={{ display: 'flex', gap: '10px' }}>
+            {onNavigate && (
+              <button
+                onClick={() => onNavigate('p7')}
+                className="editorial-button"
+              >
+                <span>Account &amp; Platform Settings</span>
+                <ArrowRight size={14} />
+              </button>
+            )}
+            <button
+              onClick={onScrollTop}
+              className="editorial-button secondary"
+              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <ArrowUp size={14} />
+              <span>Scroll to Top</span>
             </button>
           </div>
-
-          <button
-            onClick={onScrollTop}
-            className="editorial-button secondary"
-            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-          >
-            <ArrowUp size={14} />
-            <span>Return to Top</span>
-          </button>
         </div>
       </div>
     </section>

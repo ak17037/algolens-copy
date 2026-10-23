@@ -1,27 +1,16 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Menu } from 'lucide-react';
+import { Menu, Settings } from 'lucide-react';
 import { SIDEBAR_ITEMS } from './Sidebar';
 
 export default function TopHeader({
   activePageId,
-  onNavigate,
   onToggleSidebar,
-  sidebarCollapsed
+  sidebarCollapsed: _sidebarCollapsed,
+  profile,
+  onNavigate
 }) {
   const currentIndex = SIDEBAR_ITEMS.findIndex((p) => p.id === activePageId);
   const currentPage = SIDEBAR_ITEMS[currentIndex] || SIDEBAR_ITEMS[0];
-
-  const handlePrev = () => {
-    if (currentIndex > 0) {
-      onNavigate(SIDEBAR_ITEMS[currentIndex - 1].id);
-    }
-  };
-
-  const handleNext = () => {
-    if (currentIndex < SIDEBAR_ITEMS.length - 1) {
-      onNavigate(SIDEBAR_ITEMS[currentIndex + 1].id);
-    }
-  };
 
   return (
     <div
@@ -52,7 +41,8 @@ export default function TopHeader({
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            color: 'var(--ink)'
+            color: 'var(--ink)',
+            transition: 'all 0.15s ease'
           }}
         >
           <Menu size={16} />
@@ -68,59 +58,77 @@ export default function TopHeader({
         </div>
       </div>
 
-      {/* Right: Stepper */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '2px',
-            background: 'var(--paper-2)',
-            border: '1px solid var(--line)',
-            borderRadius: 'var(--radius-full)',
-            padding: '3px 6px'
-          }}
-        >
+      {/* Right: Quick Actions & Profile Badge */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* Settings Quick Link Button */}
+        {onNavigate && (
           <button
-            onClick={handlePrev}
-            disabled={currentIndex === 0}
-            title="Previous Page (←)"
+            onClick={() => onNavigate('p7')}
+            title="Account & Platform Settings"
             style={{
-              background: 'none',
-              border: 'none',
-              color: currentIndex === 0 ? 'var(--ink-faint)' : 'var(--ink)',
-              cursor: currentIndex === 0 ? 'not-allowed' : 'pointer',
-              padding: '4px',
-              borderRadius: '50%',
+              background: activePageId === 'p7' ? 'var(--primary-light)' : 'var(--paper-2)',
+              border: '1px solid var(--line)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '6px 10px',
+              cursor: 'pointer',
               display: 'flex',
-              alignItems: 'center'
+              alignItems: 'center',
+              gap: '6px',
+              color: activePageId === 'p7' ? 'var(--primary)' : 'var(--ink-dim)',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              transition: 'all 0.15s ease'
             }}
           >
-            <ChevronLeft size={16} />
+            <Settings size={15} color={activePageId === 'p7' ? 'var(--primary)' : 'var(--ink-dim)'} />
+            <span style={{ display: 'inline' }}>Settings</span>
           </button>
+        )}
 
-          <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--ink)', fontWeight: 600, padding: '0 8px' }}>
-            Page {currentPage.num} / 06
-          </span>
-
-          <button
-            onClick={handleNext}
-            disabled={currentIndex === SIDEBAR_ITEMS.length - 1}
-            title="Next Page (→)"
+        {/* User Pill Button (Clicking jumps to settings) */}
+        {profile && (
+          <div
+            onClick={() => onNavigate && onNavigate('p7')}
+            title="Go to User Profile &amp; Settings"
             style={{
-              background: 'none',
-              border: 'none',
-              color: currentIndex === SIDEBAR_ITEMS.length - 1 ? 'var(--ink-faint)' : 'var(--ink)',
-              cursor: currentIndex === SIDEBAR_ITEMS.length - 1 ? 'not-allowed' : 'pointer',
-              padding: '4px',
-              borderRadius: '50%',
               display: 'flex',
-              alignItems: 'center'
+              alignItems: 'center',
+              gap: '8px',
+              background: 'var(--panel)',
+              border: '1px solid var(--line)',
+              padding: '4px 10px 4px 6px',
+              borderRadius: 'var(--radius-full)',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
             }}
           >
-            <ChevronRight size={16} />
-          </button>
-        </div>
+            <div
+              style={{
+                width: '26px',
+                height: '26px',
+                borderRadius: '50%',
+                background: profile.avatarColor || 'var(--primary)',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 700,
+                fontSize: '0.72rem'
+              }}
+            >
+              {profile.avatar || 'AK'}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.1 }}>
+                {profile.name || 'User'}
+              </span>
+              <span className="mono" style={{ fontSize: '0.62rem', color: 'var(--ink-faint)' }}>
+                @{profile.handle || 'user'}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
