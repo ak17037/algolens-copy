@@ -9,8 +9,10 @@ export default function TopHeader({
   profile,
   onNavigate
 }) {
-  const currentIndex = SIDEBAR_ITEMS.findIndex((p) => p.id === activePageId);
-  const currentPage = SIDEBAR_ITEMS[currentIndex] || SIDEBAR_ITEMS[0];
+  const currentIndex = SIDEBAR_ITEMS.findIndex(
+    (p) => p.id === activePageId || p.path === activePageId
+  );
+  const currentPage = SIDEBAR_ITEMS[currentIndex >= 0 ? currentIndex : 0];
 
   return (
     <div
@@ -63,10 +65,10 @@ export default function TopHeader({
         {/* Settings Quick Link Button */}
         {onNavigate && (
           <button
-            onClick={() => onNavigate('p7')}
+            onClick={() => onNavigate('/settings')}
             title="Account & Platform Settings"
             style={{
-              background: activePageId === 'p7' ? 'var(--primary-light)' : 'var(--paper-2)',
+              background: (activePageId === 'p7' || activePageId === '/settings') ? 'var(--primary-light)' : 'var(--paper-2)',
               border: '1px solid var(--line)',
               borderRadius: 'var(--radius-sm)',
               padding: '6px 10px',
@@ -74,13 +76,13 @@ export default function TopHeader({
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              color: activePageId === 'p7' ? 'var(--primary)' : 'var(--ink-dim)',
+              color: (activePageId === 'p7' || activePageId === '/settings') ? 'var(--primary)' : 'var(--ink-dim)',
               fontSize: '0.78rem',
               fontWeight: 600,
               transition: 'all 0.15s ease'
             }}
           >
-            <Settings size={15} color={activePageId === 'p7' ? 'var(--primary)' : 'var(--ink-dim)'} />
+            <Settings size={15} color={(activePageId === 'p7' || activePageId === '/settings') ? 'var(--primary)' : 'var(--ink-dim)'} />
             <span style={{ display: 'inline' }}>Settings</span>
           </button>
         )}
@@ -88,7 +90,7 @@ export default function TopHeader({
         {/* User Pill Button (Clicking jumps to settings) */}
         {profile && (
           <div
-            onClick={() => onNavigate && onNavigate('p7')}
+            onClick={() => onNavigate && onNavigate('/settings')}
             title="Go to User Profile &amp; Settings"
             style={{
               display: 'flex',

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { registerUser, loginUser } from '../data/authUtils';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import {
   Eye,
   EyeOff,
@@ -15,6 +16,8 @@ import {
 } from 'lucide-react';
 
 export default function LoginPage({ onLoginSuccess, onBackToHome }) {
+  const navigate = useNavigate();
+  const auth = useAuth();
   const [isSignUp, setIsSignUp] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -40,39 +43,30 @@ export default function LoginPage({ onLoginSuccess, onBackToHome }) {
     setAgreeTerms(false);
   };
 
-  const handleDemoLogin = () => {
+  const handleDemoLogin = async () => {
     setIsLoading(true);
     setError('');
     setSuccess('');
 
-    setTimeout(() => {
-      // Create or log in as a demo user
-      const demoEmail = 'alex.chen@algolens.dev';
-      let result = loginUser(demoEmail, 'password123');
-      
-      if (!result.success) {
-        // Register demo user if not found
-        registerUser({
-          name: 'Alex Chen',
-          email: demoEmail,
-          password: 'password123'
-        });
-        result = loginUser(demoEmail, 'password123');
-      }
-
+    try {
+      const result = await auth.loginDemo();
       if (result.success) {
         setSuccess('Welcome to AlgoLens! Launching dashboard...');
         setTimeout(() => {
           if (onLoginSuccess) onLoginSuccess(result.user);
-        }, 600);
+          navigate('/overview');
+        }, 500);
       } else {
-        setError('Demo login encountered an issue. Please try manual login.');
+        setError(result.message || 'Demo login encountered an issue.');
+        setIsLoading(false);
       }
+    } catch (err) {
+      setError('An unexpected error occurred during demo login.');
       setIsLoading(false);
-    }, 400);
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSuccess('');
@@ -84,10 +78,10 @@ export default function LoginPage({ onLoginSuccess, onBackToHome }) {
 
     setIsLoading(true);
 
-    setTimeout(() => {
+    try {
       if (isSignUp) {
         const name = `${firstName} ${lastName}`.trim();
-        const result = registerUser({ name, email, password });
+        const result = await auth.register({ name, email, password });
 
         if (!result.success) {
           setError(result.message);
@@ -95,15 +89,13 @@ export default function LoginPage({ onLoginSuccess, onBackToHome }) {
           return;
         }
 
-        const loginResult = loginUser(email, password);
-        if (loginResult.success) {
-          setSuccess('Account created successfully! Redirecting...');
-          setTimeout(() => {
-            if (onLoginSuccess) onLoginSuccess(loginResult.user);
-          }, 700);
-        }
+        setSuccess('Account created successfully! Redirecting...');
+        setTimeout(() => {
+          if (onLoginSuccess) onLoginSuccess(result.user);
+          navigate('/overview');
+        }, 600);
       } else {
-        const result = loginUser(email, password);
+        const result = await auth.login(email, password);
 
         if (!result.success) {
           setError(result.message);
@@ -114,10 +106,13 @@ export default function LoginPage({ onLoginSuccess, onBackToHome }) {
         setSuccess('Welcome back! Loading your profile...');
         setTimeout(() => {
           if (onLoginSuccess) onLoginSuccess(result.user);
-        }, 700);
+          navigate('/overview');
+        }, 600);
       }
+    } catch (err) {
+      setError('Login request failed. Please try again.');
       setIsLoading(false);
-    }, 400);
+    }
   };
 
   return (
@@ -277,10 +272,9 @@ export default function LoginPage({ onLoginSuccess, onBackToHome }) {
               </div>
 
               {/* Back to Home Button */}
-              {onBackToHome && (
-                <button
-                  type="button"
-                  onClick={onBackToHome}
+              <button
+                type="button"
+                onClick={() => (onBackToHome ? onBackToHome() : navigate('/'))}
                   style={{
                     background: 'rgba(255, 255, 255, 0.12)',
                     backdropFilter: 'blur(10px)',
@@ -308,7 +302,6 @@ export default function LoginPage({ onLoginSuccess, onBackToHome }) {
                   <ArrowLeft size={13} />
                   <span>Home</span>
                 </button>
-              )}
             </div>
 
             {/* ── Hero Bottom Section: Feature highlights ── */}

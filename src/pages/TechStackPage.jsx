@@ -20,7 +20,7 @@ export default function TechStackPage({ onScrollTop, onNavigate }) {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
             gap: '16px',
             marginTop: '32px'
           }}
@@ -90,7 +90,7 @@ export default function TechStackPage({ onScrollTop, onNavigate }) {
             </span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
             {TECH_STACK[selectedLayerIndex].techs.map((tech) => (
               <div
                 key={tech.name}

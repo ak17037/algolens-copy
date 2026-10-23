@@ -11,24 +11,22 @@ import {
 } from 'lucide-react';
 
 export const SIDEBAR_ITEMS = [
-  { id: 'p1', num: '01', label: 'Overview', icon: Compass },
-  { id: 'p2', num: '02', label: 'Current Progress', icon: ArrowLeftRight },
-  { id: 'p3', num: '03', label: 'Analytics Engine', icon: BarChart3 },
-  { id: 'p4', num: '04', label: 'Goals & Readiness', icon: Target },
-  { id: 'p5', num: '05', label: 'Live Dashboard', icon: LayoutDashboard },
-  { id: 'p6', num: '06', label: 'Tech Stack', icon: Layers },
-  { id: 'p7', num: '07', label: 'Settings & APIs', icon: Settings }
+  { id: 'p1', num: '01', label: 'Overview', icon: Compass, path: '/overview' },
+  { id: 'p2', num: '02', label: 'Current Progress', icon: ArrowLeftRight, path: '/progress' },
+  { id: 'p3', num: '03', label: 'Analytics Engine', icon: BarChart3, path: '/analytics' },
+  { id: 'p4', num: '04', label: 'Goals & Readiness', icon: Target, path: '/goals' },
+  { id: 'p5', num: '05', label: 'Live Dashboard', icon: LayoutDashboard, path: '/dashboard' },
+  { id: 'p6', num: '06', label: 'Tech Stack', icon: Layers, path: '/tech-stack' },
+  { id: 'p7', num: '07', label: 'Settings & APIs', icon: Settings, path: '/settings' }
 ];
 
 export default function Sidebar({
   activePageId,
   onNavigate,
   collapsed,
-  onToggleCollapse,
   onLogout,
   connectedPlatformsCount = 4
 }) {
-
   return (
     <aside
       style={{
@@ -57,7 +55,7 @@ export default function Sidebar({
         }}
       >
         <div
-          onClick={() => onNavigate('p1')}
+          onClick={() => onNavigate('/overview')}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -96,16 +94,15 @@ export default function Sidebar({
         </div>
       </div>
 
-
       {/* Navigation List */}
       <div style={{ flex: 1, overflowY: 'auto', padding: collapsed ? '12px 6px' : '14px 12px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
         {SIDEBAR_ITEMS.map((item) => {
           const Icon = item.icon;
-          const isActive = activePageId === item.id;
+          const isActive = activePageId === item.id || activePageId === item.path;
           return (
             <button
               key={item.id}
-              onClick={() => onNavigate(item.id)}
+              onClick={() => onNavigate(item.path || item.id)}
               title={collapsed ? `${item.num} ${item.label}` : ''}
               style={{
                 width: '100%',
@@ -180,9 +177,9 @@ export default function Sidebar({
             width: '100%',
             transition: 'color 0.15s ease'
           }}
-          onMouseEnter={(e) => e.currentTarget.style.color = 'var(--danger)'}
-          onMouseLeave={(e) => e.currentTarget.style.color = 'var(--ink-dim)'}
-          title={collapsed ? "Log out" : ""}
+          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--danger)')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--ink-dim)')}
+          title={collapsed ? 'Log out' : ''}
         >
           <LogOut size={16} />
           {!collapsed && (

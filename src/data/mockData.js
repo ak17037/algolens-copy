@@ -318,5 +318,45 @@ export const TECH_STACK = [
       { name: 'useState Hook', role: 'Local state management for profile switching, sliders & active filters' },
       { name: 'useEffect Hook', role: 'Lifecycle handling for keyboard navigation, timers & chart animations' }
     ]
+  },
+  {
+    layer: '05. Navigation & Layout',
+    subtitle: 'React Router & Nested Page Layout Architecture',
+    techs: [
+      { name: 'React Router v7', role: 'Declarative route configuration (<Routes>, <Route>, <Outlet />)' },
+      { name: 'Protected Route Guards', role: 'Auth-guarded routes with automatic redirect to /login' },
+      { name: 'Navigation Hooks', role: 'useNavigate(), useLocation() and useOutletContext() pipelines' },
+      { name: 'App Shell Layout', role: 'Persistent Sidebar, TopHeader, and Footer surrounding active page stage' }
+    ]
+  },
+  {
+    layer: '06. Context API Architecture',
+    subtitle: 'Global State Management without Prop Drilling',
+    techs: [
+      { name: 'AuthContext & useAuth', role: 'Authentication state, session persistence, demo login & logout' },
+      { name: 'UIContext & useUI', role: 'Global toast notifications, sidebar collapse & theme state' },
+      { name: 'React.createContext', role: 'Scoped context providers encapsulating discrete domain states' },
+      { name: 'Clean Custom Hooks', role: 'Self-documenting ergonomic hooks enforcing provider boundaries' }
+    ]
+  },
+  {
+    layer: '07. Redux Toolkit (RTK)',
+    subtitle: 'Centralized Store & Async Thunk Workflows',
+    techs: [
+      { name: 'configureStore', role: 'Centralized Redux store combining platform and profile slice reducers' },
+      { name: 'createSlice', role: 'Modular state slices with Immer-powered immutable reducers' },
+      { name: 'createAsyncThunk', role: 'Asynchronous actions for real-time Codeforces & GitHub API fetching' },
+      { name: 'useSelector & useDispatch', role: 'React-Redux hooks connecting UI components to store state' }
+    ]
+  },
+  {
+    layer: '08. Form Handling & Validation',
+    subtitle: 'Controlled Inputs, Error States & Multi-Tab Forms',
+    techs: [
+      { name: 'Controlled Components', role: 'Real-time value synchronization with React component state' },
+      { name: 'Multi-Step Form Validation', role: 'Regex email check, password strength verification & dirty state tracking' },
+      { name: 'Interactive Sliders & Radios', role: 'Range sliders for problem quotas, color pickers & scope toggles' },
+      { name: 'JSON Inspector & Export', role: 'Real-time API payload visualization and JSON export download' }
+    ]
   }
 ];

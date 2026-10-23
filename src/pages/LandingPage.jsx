@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Code2,
@@ -136,7 +137,16 @@ function StatCard({ label, target, suffix }) {
 }
 
 export default function LandingPage({ onEnterDashboard }) {
+  const navigate = useNavigate();
   const [hoveredFeature, setHoveredFeature] = useState(null);
+
+  const handleLaunch = () => {
+    if (onEnterDashboard) {
+      onEnterDashboard();
+    } else {
+      navigate('/overview');
+    }
+  };
 
   return (
     <div
@@ -199,7 +209,7 @@ export default function LandingPage({ onEnterDashboard }) {
 
           {/* Nav CTA */}
           <button
-            onClick={onEnterDashboard}
+            onClick={handleLaunch}
             className="editorial-button"
             style={{ fontSize: '0.78rem', padding: '8px 18px' }}
           >
@@ -276,7 +286,7 @@ export default function LandingPage({ onEnterDashboard }) {
             }}
           >
             <button
-              onClick={onEnterDashboard}
+              onClick={handleLaunch}
               className="editorial-button"
               style={{ fontSize: '0.88rem', padding: '12px 28px' }}
             >
@@ -527,7 +537,7 @@ export default function LandingPage({ onEnterDashboard }) {
                     borderRadius: 'var(--radius-lg)',
                     cursor: 'pointer'
                   }}
-                  onClick={onEnterDashboard}
+                  onClick={handleLaunch}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
                     <div
@@ -579,7 +589,7 @@ export default function LandingPage({ onEnterDashboard }) {
             live data transformations, and a polished React architecture.
           </p>
           <button
-            onClick={onEnterDashboard}
+            onClick={handleLaunch}
             className="editorial-button"
             style={{
               fontSize: '0.92rem',
