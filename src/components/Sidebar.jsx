@@ -6,13 +6,18 @@ import {
   BarChart3,
   Target,
   Layers,
+  Settings,
   LogOut
 } from 'lucide-react';
 
 export const SIDEBAR_ITEMS = [
   { id: 'p1', num: '01', label: 'Overview', icon: Compass },
   { id: 'p2', num: '02', label: 'Current Progress', icon: ArrowLeftRight },
-  { id: 'p6', num: '03', label: 'Tech Stack', icon: Layers }
+  { id: 'p3', num: '03', label: 'Analytics Engine', icon: BarChart3 },
+  { id: 'p4', num: '04', label: 'Goals & Readiness', icon: Target },
+  { id: 'p5', num: '05', label: 'Live Dashboard', icon: LayoutDashboard },
+  { id: 'p6', num: '06', label: 'Tech Stack', icon: Layers },
+  { id: 'p7', num: '07', label: 'Settings & APIs', icon: Settings }
 ];
 
 export default function Sidebar({
@@ -20,7 +25,8 @@ export default function Sidebar({
   onNavigate,
   collapsed,
   onToggleCollapse,
-  onLogout
+  onLogout,
+  connectedPlatformsCount = 4
 }) {
 
   return (
@@ -154,7 +160,7 @@ export default function Sidebar({
           <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981', flexShrink: 0 }} />
           {!collapsed && (
             <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-dim)' }}>
-              4 Platforms Synced
+              {connectedPlatformsCount} Platforms Synced
             </span>
           )}
         </div>

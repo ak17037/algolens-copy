@@ -11,7 +11,6 @@ import {
   Zap
 } from 'lucide-react';
 
-/* ── Syllabus feature data ── */
 const FEATURES = [
   {
     icon: Code2,
@@ -67,7 +66,6 @@ const FEATURES = [
   }
 ];
 
-/* ── Live stats data ── */
 const STATS = [
   { label: 'Components', target: 12, suffix: '+' },
   { label: 'Pages', target: 6, suffix: '' },
@@ -75,7 +73,6 @@ const STATS = [
   { label: 'Lines of Code', target: 2400, suffix: '+' }
 ];
 
-/* ── Animated Counter Hook ── */
 function useCounter(target, duration = 1600) {
   const [count, setCount] = useState(0);
 
@@ -86,7 +83,7 @@ function useCounter(target, duration = 1600) {
     const animate = (timestamp) => {
       if (!startTime) startTime = timestamp;
       const progress = Math.min((timestamp - startTime) / duration, 1);
-      // Ease-out cubic for a satisfying deceleration
+      
       const eased = 1 - Math.pow(1 - progress, 3);
       setCount(Math.round(eased * target));
 
@@ -102,7 +99,6 @@ function useCounter(target, duration = 1600) {
   return count;
 }
 
-/* ── Stat Card Sub-component ── */
 function StatCard({ label, target, suffix }) {
   const animatedValue = useCounter(target);
 

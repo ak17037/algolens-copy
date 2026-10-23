@@ -1,18 +1,18 @@
-# AlgoLens — Unified Competitive Programming Analytics Dashboard
+# AlgoLens ï¿½ Unified Competitive Programming Analytics Dashboard
 
 **College Mini-Project | Frontend Development with React JS**
 
-> "You solve on LeetCode, grind Codeforces, climb CodeChef stars. AlgoLens unifies it all into one clear picture — what's improving, what's stalling, what to do next."
+> "You solve on LeetCode, grind Codeforces, climb CodeChef stars. AlgoLens unifies it all into one clear picture ï¿½ what's improving, what's stalling, what to do next."
 
 ---
 
 ## 1. Introduction
 
-**AlgoLens** is a fully client-side, single-page React application (SPA) that acts as a **unified analytics dashboard for competitive programmers**. DSA practice is scattered across 3–4 platforms (LeetCode, Codeforces, CodeChef, GeeksforGeeks) with no single place to see the combined picture.
+**AlgoLens** is a fully client-side, single-page React application (SPA) that acts as a **unified analytics dashboard for competitive programmers**. DSA practice is scattered across 3ï¿½4 platforms (LeetCode, Codeforces, CodeChef, GeeksforGeeks) with no single place to see the combined picture.
 
-AlgoLens simulates a real analytics product: it takes structured profile data (mock data standing in for what a live API would return) and renders it as an **interactive, multi-page dashboard** — complete with topic-wise mastery, cross-platform rating conversion, goal tracking, interview-readiness scoring, and an AI-style coach advisory system.
+AlgoLens simulates a real analytics product: it takes structured profile data (mock data standing in for what a live API would return) and renders it as an **interactive, multi-page dashboard** ï¿½ complete with topic-wise mastery, cross-platform rating conversion, goal tracking, interview-readiness scoring, and an AI-style coach advisory system.
 
-Built to demonstrate: component-based React architecture, local-storage auth, custom SVG data-visualization, and a professional design system — with **no charting library and no backend**.
+Built to demonstrate: component-based React architecture, local-storage auth, custom SVG data-visualization, and a professional design system ï¿½ with **no charting library and no backend**.
 
 ---
 
@@ -43,7 +43,7 @@ AlgoLens answers all of this in one unified dashboard using only frontend logic.
 | Linting        | oxlint                                   | Fast JS/JSX linting                             |
 | Language       | JavaScript ES6+, JSX                     | Application logic                               |
 
-All data is local and in-memory (`src/data/mockData.js`) — fully client-side, easy to run and demo.
+All data is local and in-memory (`src/data/mockData.js`) ï¿½ fully client-side, easy to run and demo.
 
 ---
 
@@ -70,33 +70,33 @@ AlgoLens/
 +-- vite.config.js
 +-- package.json
 +-- public/
-¦   +-- algolens-login-hero.jpg       # Custom hero artwork for login page
+ï¿½   +-- algolens-login-hero.jpg       # Custom hero artwork for login page
 +-- src/
     +-- main.jsx                      # ReactDOM root render (StrictMode)
-    +-- App.jsx                       # ROOT — routing, layout, state, keyboard nav
+    +-- App.jsx                       # ROOT ï¿½ routing, layout, state, keyboard nav
     +-- App.css                       # App-level styles (nav-link-btn, etc.)
     +-- index.css                     # Global design system & CSS token definitions
-    ¦
+    ï¿½
     +-- components/
-    ¦   +-- Sidebar.jsx               # Collapsible left nav with logout button
-    ¦   +-- TopHeader.jsx             # Top bar with page title and sidebar toggle
-    ¦   +-- Footer.jsx                # Footer with brand + scroll-to-top
-    ¦   +-- RadarChart.jsx            # Custom animated SVG radar chart
-    ¦   +-- Navbar.jsx                # Landing page sticky navbar (9 sections, profile selector)
-    ¦   +-- PageDots.jsx              # Landing page dot-based section indicators
-    ¦   +-- PagePagination.jsx        # Landing page prev/next page controls
-    ¦
+    ï¿½   +-- Sidebar.jsx               # Collapsible left nav with logout button
+    ï¿½   +-- TopHeader.jsx             # Top bar with page title and sidebar toggle
+    ï¿½   +-- Footer.jsx                # Footer with brand + scroll-to-top
+    ï¿½   +-- RadarChart.jsx            # Custom animated SVG radar chart
+    ï¿½   +-- Navbar.jsx                # Landing page sticky navbar (9 sections, profile selector)
+    ï¿½   +-- PageDots.jsx              # Landing page dot-based section indicators
+    ï¿½   +-- PagePagination.jsx        # Landing page prev/next page controls
+    ï¿½
     +-- pages/
-    ¦   +-- LandingPage.jsx           # Marketing landing (uses Navbar, PageDots, PagePagination)
-    ¦   +-- LoginPage.jsx             # Redesigned split-panel auth page
-    ¦   +-- ComingSoonPage.jsx        # Fallback placeholder for unimplemented pages
-    ¦   +-- OverviewPage.jsx          # p1 — Hero + interactive radar skill map
-    ¦   +-- ProblemPage.jsx           # p2 — Platform disparity + rating translator
-    ¦   +-- AnalyticsPage.jsx         # p3 — Analytics engine + live consistency calculator
-    ¦   +-- GoalsReadinessPage.jsx    # p4 — Goal tracker + readiness by role
-    ¦   +-- DashboardPage.jsx         # p5 — KPI dashboard + topic gaps + coach note
-    ¦   +-- TechStackPage.jsx         # p6 — Tech/syllabus layer inspector
-    ¦
+    ï¿½   +-- LandingPage.jsx           # Marketing landing (uses Navbar, PageDots, PagePagination)
+    ï¿½   +-- LoginPage.jsx             # Redesigned split-panel auth page
+    ï¿½   +-- ComingSoonPage.jsx        # Fallback placeholder for unimplemented pages
+    ï¿½   +-- OverviewPage.jsx          # p1 ï¿½ Hero + interactive radar skill map
+    ï¿½   +-- ProblemPage.jsx           # p2 ï¿½ Platform disparity + rating translator
+    ï¿½   +-- AnalyticsPage.jsx         # p3 ï¿½ Analytics engine + live consistency calculator
+    ï¿½   +-- GoalsReadinessPage.jsx    # p4 ï¿½ Goal tracker + readiness by role
+    ï¿½   +-- DashboardPage.jsx         # p5 ï¿½ KPI dashboard + topic gaps + coach note
+    ï¿½   +-- TechStackPage.jsx         # p6 ï¿½ Tech/syllabus layer inspector
+    ï¿½
     +-- data/
         +-- mockData.js               # PROFILES, PLATFORM_SPECS, RADAR_PRESETS, TECH_STACK
         +-- conversionMap.js          # Cross-platform rating formulas + DIFFICULTY_TIERS
@@ -107,7 +107,7 @@ AlgoLens/
 
 ## 6. System Architecture & Application Flow
 
-State-driven SPA — no `react-router`. Navigation is pure React state, like a slide deck.
+State-driven SPA ï¿½ no `react-router`. Navigation is pure React state, like a slide deck.
 
 ```
 main.jsx  mounts <App/>
@@ -148,36 +148,36 @@ mockData.js (PROFILES source of truth)
 3. If not authenticated ? Landing page ? Login page gate.
 4. After successful login/demo-login ? Dashboard loads.
 5. Active page is rendered via `renderCurrentPage()` switching on `activePageId`.
-6. Keyboard shortcuts: number keys `1–6` jump to pages; `ArrowLeft`/`ArrowRight` flip between pages.
-7. Profile switching (navbar dropdown or Dashboard buttons) updates `activeProfile` — every page re-renders instantly.
+6. Keyboard shortcuts: number keys `1ï¿½6` jump to pages; `ArrowLeft`/`ArrowRight` flip between pages.
+7. Profile switching (navbar dropdown or Dashboard buttons) updates `activeProfile` ï¿½ every page re-renders instantly.
 8. Pages hold local `useState` for UI-local state: radar sliders, topic filters, goal targets, readiness tabs, consistency toggles.
 
 ---
 
 ## 7. Core Modules Explained
 
-### `App.jsx` — Root Router & State Container
+### `App.jsx` ï¿½ Root Router & State Container
 Owns 7 state values. Manages the three-screen flow (Landing ? Login ? Dashboard). Handles keyboard navigation and page-transition animations (opacity + translateY fade).
 
-### `authUtils.js` — localStorage Auth Layer
-Provides `registerUser()`, `loginUser()`, `logoutUser()`, `isLoggedIn()`, `getSession()`. Sessions are stored as JSON in `localStorage` with a 7-day expiry. Passwords are stored as plaintext (client-side demo only — not production-safe). Supports a "Demo Login" bypass that skips credentials entirely.
+### `authUtils.js` ï¿½ localStorage Auth Layer
+Provides `registerUser()`, `loginUser()`, `logoutUser()`, `isLoggedIn()`, `getSession()`. Sessions are stored as JSON in `localStorage` with a 7-day expiry. Passwords are stored as plaintext (client-side demo only ï¿½ not production-safe). Supports a "Demo Login" bypass that skips credentials entirely.
 
-### `RadarChart.jsx` — Custom SVG Chart Engine
+### `RadarChart.jsx` ï¿½ Custom SVG Chart Engine
 The most technical component. Built from raw SVG + trigonometry (zero chart libraries):
-- Converts each skill score (0–1) to `(x,y)` via `angle = -90 + i*(360/n)` using `Math.cos()`/`Math.sin()`.
+- Converts each skill score (0ï¿½1) to `(x,y)` via `angle = -90 + i*(360/n)` using `Math.cos()`/`Math.sin()`.
 - Draws concentric reference polygons at 25/50/75/100%.
 - Animates shape morphing with `requestAnimationFrame` + cubic ease-out interpolation.
 - Supports interactive per-axis sliders for live "what-if" skill tuning.
 - Accepts preset profiles from `RADAR_PRESETS` (Beginner, Balanced, Master, current profile).
 
-### `mockData.js` — Structured Mock API Layer
+### `mockData.js` ï¿½ Structured Mock API Layer
 Plays the role of a real API response:
-- **`PROFILES`** — 3 demo users (Arjun, Priya, Alex) each with per-platform stats (LeetCode solved/rating, Codeforces rating/tier, CodeChef stars, GFG score), topic mastery scores, readiness by role, and AI coach quotes.
-- **`PLATFORM_SPECS`** — Describes how each platform would be fetched live (GraphQL, REST API, scraper).
-- **`RADAR_PRESETS`** — 4 skill profile archetypes for the Overview radar demo.
-- **`TECH_STACK`** — 4 syllabus layers displayed on the Tech Stack page.
+- **`PROFILES`** ï¿½ 3 demo users (Arjun, Priya, Alex) each with per-platform stats (LeetCode solved/rating, Codeforces rating/tier, CodeChef stars, GFG score), topic mastery scores, readiness by role, and AI coach quotes.
+- **`PLATFORM_SPECS`** ï¿½ Describes how each platform would be fetched live (GraphQL, REST API, scraper).
+- **`RADAR_PRESETS`** ï¿½ 4 skill profile archetypes for the Overview radar demo.
+- **`TECH_STACK`** ï¿½ 4 syllabus layers displayed on the Tech Stack page.
 
-### `conversionMap.js` — Cross-Platform Intelligence Layer
+### `conversionMap.js` ï¿½ Cross-Platform Intelligence Layer
 Contains linear formulas that estimate one platform's rating from another (e.g. `cfRating = max(800, (lcRating - 1200) * 0.85 + 900)`). Also classifies ratings into `DIFFICULTY_TIERS` buckets: Beginner ? Standard ? Advanced ? Master/Grandmaster. Powers the interactive **Live Rating Translator** on ProblemPage.
 
 ### Page Components
@@ -219,7 +219,7 @@ A custom "editorial/paper" design language defined entirely in `src/index.css` v
 
 **Utility classes:** `.wrap`, `.idx`, `.editorial-h1`, `.editorial-h2`, `.editorial-lede`, `.editorial-panel`, `.editorial-button`, `.editorial-badge`, `.grid-2`, `.grid-3`, `.mono`, `.display`
 
-Every component consumes only these shared tokens — no ad-hoc color strings or magic numbers in component files.
+Every component consumes only these shared tokens ï¿½ no ad-hoc color strings or magic numbers in component files.
 
 ---
 
@@ -281,20 +281,20 @@ npm run lint
 
 ## 12. Applications & Use Cases
 
-- **Students** — one dashboard to track DSA prep before placements/interviews.
-- **Coding clubs/colleges** — extend into a batch leaderboard (multi-profile support already in `PROFILES`).
-- **Interview prep** — maps practice data directly to company-tier benchmarks (FAANG, FinTech, Startups).
-- **Portfolio project** — showcases component architecture, custom SVG charts, state lifting, localStorage auth, and a production-grade design system.
+- **Students** ï¿½ one dashboard to track DSA prep before placements/interviews.
+- **Coding clubs/colleges** ï¿½ extend into a batch leaderboard (multi-profile support already in `PROFILES`).
+- **Interview prep** ï¿½ maps practice data directly to company-tier benchmarks (FAANG, FinTech, Startups).
+- **Portfolio project** ï¿½ showcases component architecture, custom SVG charts, state lifting, localStorage auth, and a production-grade design system.
 
 ---
 
 ## 13. Known Limitations
 
-- Data is fully mocked — no live platform API integration yet.
+- Data is fully mocked ï¿½ no live platform API integration yet.
 - `localStorage`-based auth stores passwords as plaintext (client-side demo only).
 - Manual edits (e.g. radar sliders, consistency toggles) reset on browser refresh.
 - Rating-conversion formulas are simplified linear approximations, not statistically validated.
-- The dashboard currently routes only `OverviewPage` (p1) as the live page; p2–p6 show a "Coming Soon" placeholder in App routing (the individual page files are fully built and ready to wire up).
+- The dashboard currently routes only `OverviewPage` (p1) as the live page; p2ï¿½p6 show a "Coming Soon" placeholder in App routing (the individual page files are fully built and ready to wire up).
 
 ---
 
@@ -311,8 +311,8 @@ npm run lint
 
 ## 15. Conclusion
 
-AlgoLens shows how a purely frontend React app — with no backend — can simulate a fully functional analytics product through smart mock-data design, a localStorage auth system, custom SVG visualization, and a clean token-based design system. It reflects core HTML/CSS, JavaScript ES6+, DOM manipulation, and React fundamentals in one complete, cohesive showcase project.
+AlgoLens shows how a purely frontend React app ï¿½ with no backend ï¿½ can simulate a fully functional analytics product through smart mock-data design, a localStorage auth system, custom SVG visualization, and a clean token-based design system. It reflects core HTML/CSS, JavaScript ES6+, DOM manipulation, and React fundamentals in one complete, cohesive showcase project.
 
 ---
 
-*Project by ak17037 · Built with React 19 + Vite 8 · Styled with vanilla CSS design tokens*
+*Project by ak17037 ï¿½ Built with React 19 + Vite 8 ï¿½ Styled with vanilla CSS design tokens*

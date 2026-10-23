@@ -4,6 +4,12 @@ import TopHeader from './components/TopHeader';
 import Footer from './components/Footer';
 
 import OverviewPage from './pages/OverviewPage';
+import ProblemPage from './pages/ProblemPage';
+import AnalyticsPage from './pages/AnalyticsPage';
+import GoalsReadinessPage from './pages/GoalsReadinessPage';
+import DashboardPage from './pages/DashboardPage';
+import TechStackPage from './pages/TechStackPage';
+import SettingsPage from './pages/SettingsPage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -13,7 +19,15 @@ import { isLoggedIn, logoutUser } from './data/authUtils';
 
 export default function App() {
   const [activePageId, setActivePageId] = useState('p1');
-  const [activeProfile, setActiveProfile] = useState(PROFILES[0]);
+  const [activeProfile, setActiveProfile] = useState(() => {
+    try {
+      const saved = localStorage.getItem('algolens_active_profile');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.warn(e);
+    }
+    return PROFILES[0];
+  });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [pageTransitioning, setPageTransitioning] = useState(false);
   const [showLanding, setShowLanding] = useState(true);
@@ -34,13 +48,22 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Keyboard navigation: 1-6 jumps to page, ArrowLeft/ArrowRight to flip pages
+  const handleUpdateProfile = (updatedProfile) => {
+    setActiveProfile(updatedProfile);
+    try {
+      localStorage.setItem('algolens_active_profile', JSON.stringify(updatedProfile));
+    } catch (e) {
+      console.warn(e);
+    }
+  };
+
+  // Keyboard navigation: 1-7 jumps to page, ArrowLeft/ArrowRight to flip pages
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
 
       const keyNum = parseInt(e.key, 10);
-      if (keyNum >= 1 && keyNum <= 6) {
+      if (keyNum >= 1 && keyNum <= 7) {
         handleNavigate(`p${keyNum}`);
         return;
       }
@@ -63,20 +86,44 @@ export default function App() {
 
   // Render current active page
   const renderCurrentPage = () => {
-    // Only Overview is live; all other pages show "Coming Soon"
-    if (activePageId === 'p1') {
-      return <OverviewPage profile={activeProfile} onNavigate={handleNavigate} />;
+    switch (activePageId) {
+      case 'p1':
+        return <OverviewPage profile={activeProfile} onNavigate={handleNavigate} />;
+      case 'p2':
+        return <ProblemPage profile={activeProfile} onNavigate={handleNavigate} />;
+      case 'p3':
+        return <AnalyticsPage profile={activeProfile} onNavigate={handleNavigate} />;
+      case 'p4':
+        return <GoalsReadinessPage profile={activeProfile} onNavigate={handleNavigate} />;
+      case 'p5':
+        return (
+          <DashboardPage
+            profile={activeProfile}
+            onSelectProfile={setActiveProfile}
+            onNavigate={handleNavigate}
+          />
+        );
+      case 'p6':
+        return <TechStackPage onScrollTop={handleScrollTop} onNavigate={handleNavigate} />;
+      case 'p7':
+        return (
+          <SettingsPage
+            profile={activeProfile}
+            onUpdateProfile={handleUpdateProfile}
+            onNavigate={handleNavigate}
+          />
+        );
+      default: {
+        const item = SIDEBAR_ITEMS.find((p) => p.id === activePageId);
+        return (
+          <ComingSoonPage
+            pageLabel={item?.label || 'Page'}
+            pageNum={item?.num || '00'}
+            onNavigate={handleNavigate}
+          />
+        );
+      }
     }
-
-    // Find the sidebar item to get its label & number for the placeholder
-    const item = SIDEBAR_ITEMS.find((p) => p.id === activePageId);
-    return (
-      <ComingSoonPage
-        pageLabel={item?.label || 'Page'}
-        pageNum={item?.num || '00'}
-        onNavigate={handleNavigate}
-      />
-    );
   };
 
   const currentIndex = SIDEBAR_ITEMS.findIndex((p) => p.id === activePageId);
@@ -151,6 +198,7 @@ export default function App() {
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
         onLogout={handleLogout}
+        connectedPlatformsCount={activeProfile?.platformsConnected?.length || 4}
       />
 
       {/* Main Content View Stage */}
@@ -160,6 +208,7 @@ export default function App() {
           onNavigate={handleNavigate}
           onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
           sidebarCollapsed={sidebarCollapsed}
+          profile={activeProfile}
         />
 
         <main
