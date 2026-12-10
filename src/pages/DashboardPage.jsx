@@ -1,353 +1,249 @@
-import React, { useState } from 'react';
-import { PROFILES } from '../data/mockData';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { RefreshCw } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
+import Figures from '../components/Figures';
+import StatusMessage from '../components/StatusMessage';
+import ActivityHeatmap from '../components/ActivityHeatmap';
+import ChartFrame from '../components/charts/ChartFrame';
+import BarChartView from '../components/charts/BarChartView';
+import RatingChart from '../components/charts/RatingChart';
+import { PLATFORMS } from '../config/platforms';
+import { useAuth } from '../hooks/useAuth';
+import useChartTheme from '../hooks/useChartTheme';
+import {
+  selectAccounts,
+  selectConnectedAccounts,
+  selectSummary,
+  selectSyncingAll,
+  syncAllPlatforms,
+  syncPlatform
+} from '../store/platformsSlice';
+import { selectGoals } from '../store/goalsSlice';
+import { calculateGoalProgress } from '../utils/goals';
+import { formatDate, formatNumber, formatRelative } from '../utils/format';
+import { getRankLabel } from '../utils/platformDisplay';
 
-export default function DashboardPage({ profile, onSelectProfile, onNavigate }) {
-  const [topicFilter, setTopicFilter] = useState('all');
+export default function DashboardPage() {
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const theme = useChartTheme();
+  const accounts = useSelector(selectAccounts);
+  const connected = useSelector(selectConnectedAccounts);
+  const summary = useSelector(selectSummary);
+  const goals = useSelector(selectGoals);
+  const syncingAll = useSelector(selectSyncingAll);
 
-  const filteredTopics = profile?.topicMastery?.filter((topic) => {
-    if (topicFilter === 'mastered') return topic.score >= 0.85;
-    if (topicFilter === 'weak') return topic.score < 0.60;
-    return true;
-  }) || [];
+  const failed = PLATFORMS.filter((p) => accounts[p.id]?.status === 'error');
+  const goal = calculateGoalProgress({ solved: summary.totalSolved, ...goals });
+
+  // Chart data is derived from Redux state; useMemo avoids rebuilding it on every render
+  const solvedByPlatform = useMemo(
+    () =>
+      connected
+        .filter((a) => a.data.solved !== null)
+        .map((a) => ({
+          label: PLATFORMS.find((p) => p.id === a.platformId).name,
+          value: a.data.solved,
+          color: theme.series[a.platformId]
+        })),
+    [connected, theme]
+  );
+
+  const ratingPlatforms = useMemo(() => connected.filter((a) => a.data.ratingHistory?.length > 1), [connected]);
+  const [chosenRatingId, setChosenRatingId] = useState(null);
+  const ratingAccount = ratingPlatforms.find((a) => a.platformId === chosenRatingId) ?? ratingPlatforms[0];
+
+  const retryFailed = () => {
+    failed.forEach((platform) =>
+      dispatch(syncPlatform({ platformId: platform.id, handle: accounts[platform.id].handle }))
+    );
+  };
+
+  const firstName = user?.name.split(' ')[0] ?? 'there';
+
+  if (Object.keys(accounts).length === 0) {
+    return (
+      <div className="page">
+        <PageHeader title={`Hi, ${firstName}`} description="Your dashboard fills in once you connect a platform." />
+        <StatusMessage
+          title="Nothing to show yet"
+          message="Connect at least one platform to see your ratings and solved problems here."
+        >
+          <Link to="/platforms" className="btn btn-primary btn-sm">
+            Connect a platform
+          </Link>
+        </StatusMessage>
+      </div>
+    );
+  }
 
   return (
-    <section className="page-section" id="p5">
-      <div className="wrap">
-        <div className="idx">05 — DASHBOARD PREVIEW</div>
-        <h2 className="editorial-h2" style={{ marginTop: '10px' }}>
-          What lands on screen.
-        </h2>
-        <p className="editorial-lede">
-          Overview, topic breakdown, and unified KPIs — the whole picture, at a glance.
-        </p>
+    <div className="page">
+      <PageHeader title={`Hi, ${firstName}`} description="Your progress across every connected platform.">
+        <button type="button" className="btn" onClick={() => dispatch(syncAllPlatforms())} disabled={syncingAll}>
+          <RefreshCw size={16} className={syncingAll ? 'spin' : ''} aria-hidden="true" />
+          {syncingAll ? 'Refreshing…' : 'Refresh all'}
+        </button>
+      </PageHeader>
 
-        {/* Dashboard Main Panel */}
-        <div
-          className="editorial-panel"
-          style={{
-            marginTop: '32px',
-            borderRadius: 'var(--radius-xl)'
-          }}
+      {failed.length > 0 && (
+        <StatusMessage
+          variant="error"
+          title={`${failed.map((p) => p.name).join(', ')} could not be updated`}
+          message="Older data is shown where available. Open Platforms for the exact error."
         >
-          {/* Header Bar */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'baseline',
-              marginBottom: '24px',
-              flexWrap: 'wrap',
-              gap: '14px',
-              borderBottom: '1px solid var(--line)',
-              paddingBottom: '18px'
-            }}
-          >
-            <div>
-              <div style={{ fontWeight: 800, fontSize: '1.4rem', color: 'var(--ink)' }}>
-                {profile?.name}
-              </div>
-              <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-dim)', marginTop: '2px' }}>
-                @{profile?.handle} · {profile?.platformsConnected?.join(' · ').toLowerCase()}
-              </div>
-            </div>
+          <button type="button" className="btn btn-sm" onClick={retryFailed}>
+            Retry
+          </button>
+        </StatusMessage>
+      )}
 
-            {/* Profile Switcher Buttons */}
-            {onSelectProfile && (
-              <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-faint)' }}>
-                  Switch User:
-                </span>
-                {PROFILES.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => onSelectProfile(p)}
-                    style={{
-                      fontSize: '0.74rem',
-                      padding: '5px 12px',
-                      borderRadius: 'var(--radius-full)',
-                      border: '1px solid var(--line)',
-                      background: profile?.id === p.id ? 'var(--primary)' : 'var(--paper-2)',
-                      color: profile?.id === p.id ? '#fff' : 'var(--ink-dim)',
-                      cursor: 'pointer',
-                      fontWeight: 600,
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    {p.name.split(' ')[0]}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+      <Figures
+        items={[
+          {
+            label: 'Problems solved',
+            value: formatNumber(summary.totalSolved),
+            note: 'Codeforces, LeetCode and AtCoder'
+          },
+          { label: 'Platforms connected', value: `${summary.connectedCount} / ${PLATFORMS.length}` },
+          {
+            label: 'Best rating',
+            value: formatNumber(summary.bestRating?.rating),
+            note: summary.bestRating
+              ? PLATFORMS.find((p) => p.id === summary.bestRating.platformId).name
+              : 'No rated contests'
+          },
+          { label: 'Goal progress', value: `${goal.percent}%`, note: `${formatNumber(goal.remaining)} problems to go` }
+        ]}
+      />
 
-          {/* 4 KPIs Row */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: '16px',
-              marginBottom: '28px',
-              borderBottom: '1px solid var(--line)',
-              paddingBottom: '24px'
-            }}
-          >
-            <div style={{ background: 'var(--paper-2)', padding: '16px', borderRadius: 'var(--radius-md)' }}>
-              <div className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink-faint)', textTransform: 'uppercase', fontWeight: 600 }}>
-                Solved
-              </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '2px', color: 'var(--ink)' }}>
-                {profile?.overallSolved}
-              </div>
-              <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--teal)', fontWeight: 600 }}>
-                {profile?.platforms?.leetcode?.solved} LC · {profile?.platforms?.codeforces?.solvedCount} CF
-              </div>
-            </div>
+      {accounts.codeforces?.data?.acceptedByDay && (
+        <ActivityHeatmap countsByDay={accounts.codeforces.data.acceptedByDay} title="Codeforces activity" />
+      )}
 
-            <div style={{ background: 'var(--paper-2)', padding: '16px', borderRadius: 'var(--radius-md)' }}>
-              <div className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink-faint)', textTransform: 'uppercase', fontWeight: 600 }}>
-                Consistency
-              </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '2px', color: 'var(--ink)' }}>
-                {profile?.consistencyRate}%
-              </div>
-              <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--gold-dark)', fontWeight: 600 }}>
-                {profile?.streakDays}d active streak
-              </div>
-            </div>
-
-            <div style={{ background: 'var(--paper-2)', padding: '16px', borderRadius: 'var(--radius-md)' }}>
-              <div className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink-faint)', textTransform: 'uppercase', fontWeight: 600 }}>
-                Rating
-              </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '2px', color: 'var(--ink)' }}>
-                {profile?.normalizedRating}
-              </div>
-              <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-dim)' }}>
-                CF: {profile?.platforms?.codeforces?.rating} ({profile?.platforms?.codeforces?.rankTier})
-              </div>
-            </div>
-
-            <div style={{ background: 'var(--paper-2)', padding: '16px', borderRadius: 'var(--radius-md)' }}>
-              <div className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink-faint)', textTransform: 'uppercase', fontWeight: 600 }}>
-                Goal
-              </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '2px', color: 'var(--primary)' }}>
-                {Math.round(profile?.goalProgress || 0)}%
-              </div>
-              <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 600 }}>
-                {profile?.overallSolved} / {profile?.targetSolved} problems
-              </div>
-            </div>
-          </div>
-
-          {/* Topic Mastery Progress Block */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
-              <span style={{ fontSize: '0.92rem', color: 'var(--ink)', fontWeight: 700 }}>
-                Topic Breakdown &amp; Gap Detection
-              </span>
-
-              {/* Topic Filters */}
-              <div style={{ display: 'flex', gap: '6px' }}>
-                {[
-                  { id: 'all', label: 'All Topics' },
-                  { id: 'mastered', label: 'Mastered (85%+)' },
-                  { id: 'weak', label: 'Needs Focus (<60%)' }
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => setTopicFilter(f.id)}
-                    style={{
-                      fontSize: '0.72rem',
-                      padding: '4px 10px',
-                      borderRadius: 'var(--radius-full)',
-                      border: '1px solid var(--line)',
-                      background: topicFilter === f.id ? 'var(--primary)' : 'var(--paper-2)',
-                      color: topicFilter === f.id ? '#fff' : 'var(--ink-dim)',
-                      cursor: 'pointer',
-                      fontWeight: 600,
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gap: '12px' }}>
-              {filteredTopics.map((topic) => {
-                const percentage = Math.round(topic.score * 100);
-                const isWarning = topic.score < 0.6;
-                const barColor = isWarning ? 'var(--gold)' : 'var(--primary)';
-
+      <section className="section panel" aria-labelledby="scoreboard-title">
+        <div className="section-header">
+          <h2 id="scoreboard-title">Scoreboard</h2>
+          <Link to="/platforms">Manage platforms</Link>
+        </div>
+        <div className="table-scroll">
+          <table className="standings">
+            <thead>
+              <tr>
+                <th scope="col">Platform</th>
+                <th scope="col" className="hide-sm">
+                  Username
+                </th>
+                <th scope="col" className="col-num">
+                  Rating
+                </th>
+                <th scope="col" className="col-num">
+                  Solved
+                </th>
+                <th scope="col" className="col-num hide-sm">
+                  Contests
+                </th>
+                <th scope="col" className="hide-sm">
+                  Updated
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {PLATFORMS.filter((p) => accounts[p.id]).map((platform) => {
+                const account = accounts[platform.id];
+                const data = account.data;
                 return (
-                  <div
-                    key={topic.name}
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: '110px 1fr 140px 48px',
-                      alignItems: 'center',
-                      gap: '16px'
-                    }}
-                  >
-                    <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--ink)', fontWeight: 600 }}>
-                      {topic.name}
-                    </span>
-
-                    <div style={{ height: '8px', background: 'var(--paper-2)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
-                      <div
-                        style={{
-                          height: '100%',
-                          background: barColor,
-                          borderRadius: 'var(--radius-full)',
-                          width: `${percentage}%`,
-                          transition: 'width 0.4s ease'
-                        }}
-                      />
-                    </div>
-
-                    <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--ink-dim)', textAlign: 'right' }}>
-                      {topic.solved} solved ({topic.accuracy}%)
-                    </span>
-
-                    <span className="mono" style={{ fontSize: '0.78rem', color: isWarning ? 'var(--gold-dark)' : 'var(--primary)', textAlign: 'right', fontWeight: 700 }}>
-                      {percentage}%
-                    </span>
-                  </div>
+                  <tr key={platform.id}>
+                    <td>
+                      <span className="platform-cell">
+                        <span
+                          className="platform-swatch"
+                          style={{ background: theme.series[platform.id] }}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          <Link to={`/platforms/${platform.id}`}>{platform.name}</Link>
+                          <br />
+                          <span className="tier">
+                            {data
+                              ? getRankLabel(platform.id, data)
+                              : account.status === 'loading'
+                                ? 'Fetching…'
+                                : 'Not loaded'}
+                          </span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className="hide-sm handle">{account.handle}</td>
+                    <td className="col-num rating">{formatNumber(data?.rating)}</td>
+                    <td className="col-num">{formatNumber(data?.solved)}</td>
+                    <td className="col-num hide-sm">{formatNumber(data?.contests)}</td>
+                    <td className="hide-sm muted">
+                      {account.status === 'error' ? 'Failed' : formatRelative(account.lastSynced)}
+                    </td>
+                  </tr>
                 );
               })}
-            </div>
-          </div>
-
-          {/* Coach's Summary Note */}
-          {profile?.coachQuotes && profile.coachQuotes.length > 0 && (
-            <div
-              style={{
-                marginTop: '24px',
-                padding: '14px 18px',
-                background: 'var(--primary-light)',
-                borderRadius: 'var(--radius-md)',
-                borderLeft: '4px solid var(--primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '12px'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase' }}>
-                  Key Diagnostic Note:
-                </span>
-                <span style={{ fontSize: '0.92rem', color: 'var(--ink)', fontStyle: 'italic', fontWeight: 500 }}>
-                  "{profile.coachQuotes[0]?.text}"
-                </span>
-              </div>
-              {onNavigate && (
-                <button
-                  onClick={() => onNavigate('p3')}
-                  className="mono"
-                  style={{
-                    fontSize: '0.72rem',
-                    color: 'var(--primary)',
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontWeight: 700,
-                    textDecoration: 'underline'
-                  }}
-                >
-                  See Analytics Engine →
-                </button>
-              )}
-            </div>
-          )}
+            </tbody>
+          </table>
         </div>
+      </section>
 
-        {/* Platform Breakdown Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginTop: '24px' }}>
-          <div className="editorial-panel" style={{ padding: '20px' }}>
-            <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase' }}>
-              LeetCode
-            </span>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--ink)' }}>
-              {profile?.platforms?.leetcode?.contestRating} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--ink-dim)' }}>Elo</span>
-            </div>
-            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-dim)', marginTop: '6px' }}>
-              Easy: {profile?.platforms?.leetcode?.easy} · Med: {profile?.platforms?.leetcode?.medium} · Hard: {profile?.platforms?.leetcode?.hard}
-            </div>
-          </div>
-
-          <div className="editorial-panel" style={{ padding: '20px' }}>
-            <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--gold-dark)', fontWeight: 700, textTransform: 'uppercase' }}>
-              Codeforces
-            </span>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--ink)' }}>
-              {profile?.platforms?.codeforces?.rating} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--gold-dark)' }}>{profile?.platforms?.codeforces?.rankTier}</span>
-            </div>
-            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-dim)', marginTop: '6px' }}>
-              Max: {profile?.platforms?.codeforces?.maxRating} · Contests: {profile?.platforms?.codeforces?.contestsCount}
-            </div>
-          </div>
-
-          <div className="editorial-panel" style={{ padding: '20px' }}>
-            <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--teal)', fontWeight: 700, textTransform: 'uppercase' }}>
-              CodeChef
-            </span>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--ink)' }}>
-              {profile?.platforms?.codechef?.stars} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--teal)' }}>({profile?.platforms?.codechef?.rating})</span>
-            </div>
-            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-dim)', marginTop: '6px' }}>
-              Global Rank: #{profile?.platforms?.codechef?.globalRank?.toLocaleString()}
-            </div>
-          </div>
-
-          <div className="editorial-panel" style={{ padding: '20px' }}>
-            <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink-dim)', fontWeight: 700, textTransform: 'uppercase' }}>
-              GeeksforGeeks
-            </span>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--ink)' }}>
-              {profile?.platforms?.gfg?.score} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--ink-dim)' }}>pts</span>
-            </div>
-            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-dim)', marginTop: '6px' }}>
-              Institute Rank: #{profile?.platforms?.gfg?.instituteRank}
-            </div>
-          </div>
-        </div>
-
-        {/* Footer Navigation CTA */}
-        {onNavigate && (
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginTop: '36px',
-              paddingTop: '20px',
-              borderTop: '1px solid var(--line)',
-              flexWrap: 'wrap',
-              gap: '12px'
+      <div className="grid-2">
+        {solvedByPlatform.length > 0 ? (
+          <ChartFrame
+            title="Problems solved by platform"
+            caption="Unique problems with an accepted submission."
+            table={{
+              columns: ['Platform', 'Solved'],
+              rows: solvedByPlatform.map((d) => [d.label, formatNumber(d.value)])
             }}
           >
-            <button
-              onClick={() => onNavigate('p4')}
-              className="editorial-button secondary"
-            >
-              <ArrowLeft size={14} />
-              <span>Back to Goals &amp; Readiness</span>
-            </button>
-            <button
-              onClick={() => onNavigate('p6')}
-              className="editorial-button"
-            >
-              <span>Explore Tech Stack Syllabus</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
+            <BarChartView data={solvedByPlatform} valueName="solved" />
+          </ChartFrame>
+        ) : (
+          <StatusMessage
+            title="No solved counts yet"
+            message="Connect Codeforces, LeetCode or AtCoder to compare solved problems."
+          />
+        )}
+
+        {ratingAccount ? (
+          <ChartFrame
+            title="Rating history"
+            caption={`${PLATFORMS.find((p) => p.id === ratingAccount.platformId).name} rating after each rated contest.`}
+            actions={
+              ratingPlatforms.length > 1 && (
+                <div className="segmented" role="group" aria-label="Rating history platform">
+                  {ratingPlatforms.map((a) => (
+                    <button
+                      key={a.platformId}
+                      type="button"
+                      aria-pressed={a.platformId === ratingAccount.platformId}
+                      onClick={() => setChosenRatingId(a.platformId)}
+                    >
+                      {PLATFORMS.find((p) => p.id === a.platformId).name}
+                    </button>
+                  ))}
+                </div>
+              )
+            }
+            table={{
+              columns: ['Date', 'Contest', 'Rating'],
+              rows: [...ratingAccount.data.ratingHistory].reverse().map((p) => [formatDate(p.time), p.label, p.rating])
+            }}
+          >
+            <RatingChart points={ratingAccount.data.ratingHistory} color={theme.series[ratingAccount.platformId]} />
+          </ChartFrame>
+        ) : (
+          <StatusMessage
+            title="No rating history yet"
+            message="Rating charts appear after a few rated contests on Codeforces, LeetCode or CodeChef."
+          />
         )}
       </div>
-    </section>
+    </div>
   );
 }

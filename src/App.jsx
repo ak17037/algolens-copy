@@ -1,116 +1,60 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, useNavigate, useOutletContext } from 'react-router-dom';
-import { Provider, useDispatch } from 'react-redux';
-
-// Redux Store
+import React, { lazy, Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Provider } from 'react-redux';
 import store from './store';
-import { switchProfileById } from './store/slices/profileSlice';
-
-// Context API Providers & Hooks
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 import { UIProvider } from './context/UIContext';
-
-// Layout & Route Guard
 import MainLayout from './layouts/MainLayout';
 import ProtectedRoute from './layouts/ProtectedRoute';
+import PageLoader from './components/PageLoader';
 
-// Pages
-import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import OverviewPage from './pages/OverviewPage';
-import ProblemPage from './pages/ProblemPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import GoalsReadinessPage from './pages/GoalsReadinessPage';
-import DashboardPage from './pages/DashboardPage';
-import TechStackPage from './pages/TechStackPage';
-import SettingsPage from './pages/SettingsPage';
-import ComingSoonPage from './pages/ComingSoonPage';
+// Route-based code splitting: each page is downloaded only when first visited
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const PlatformsPage = lazy(() => import('./pages/PlatformsPage'));
+const PlatformDetailPage = lazy(() => import('./pages/PlatformDetailPage'));
+const ContestsPage = lazy(() => import('./pages/ContestsPage'));
+const RecommendPage = lazy(() => import('./pages/RecommendPage'));
+const ComparePage = lazy(() => import('./pages/ComparePage'));
+const PracticeLogPage = lazy(() => import('./pages/PracticeLogPage'));
+const GoalsPage = lazy(() => import('./pages/GoalsPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
-// ─── ROUTE WRAPPERS CONNECTING OUTLET CONTEXT ───
-
-function LandingPageRoute() {
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-
+export function AppRoutes() {
   return (
-    <LandingPage
-      onEnterDashboard={() => {
-        if (isAuthenticated) {
-          navigate('/overview');
-        } else {
-          navigate('/login');
-        }
-      }}
-    />
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        {/* Public pages */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+
+        {/* Logged-in pages share MainLayout (nested routes render inside its <Outlet />) */}
+        <Route
+          element={
+            <ProtectedRoute>
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/platforms" element={<PlatformsPage />} />
+          <Route path="/platforms/:platformId" element={<PlatformDetailPage />} />
+          <Route path="/contests" element={<ContestsPage />} />
+          <Route path="/recommend" element={<RecommendPage />} />
+          <Route path="/compare" element={<ComparePage />} />
+          <Route path="/practice-log" element={<PracticeLogPage />} />
+          <Route path="/goals" element={<GoalsPage />} />
+          <Route path="/settings" element={<Navigate to="/settings/profile" replace />} />
+          <Route path="/settings/:tab" element={<SettingsPage />} />
+        </Route>
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   );
 }
-
-function OverviewRoute() {
-  const { profile, onNavigate } = useOutletContext();
-  return <OverviewPage profile={profile} onNavigate={onNavigate} />;
-}
-
-function ProblemRoute() {
-  const { profile, onNavigate } = useOutletContext();
-  return <ProblemPage profile={profile} onNavigate={onNavigate} />;
-}
-
-function AnalyticsRoute() {
-  const { profile, onNavigate } = useOutletContext();
-  return <AnalyticsPage profile={profile} onNavigate={onNavigate} />;
-}
-
-function GoalsRoute() {
-  const { profile, onNavigate } = useOutletContext();
-  return <GoalsReadinessPage profile={profile} onNavigate={onNavigate} />;
-}
-
-function DashboardRoute() {
-  const { profile, onNavigate } = useOutletContext();
-  const dispatch = useDispatch();
-
-  return (
-    <DashboardPage
-      profile={profile}
-      onSelectProfile={(p) => dispatch(switchProfileById(p.id))}
-      onNavigate={onNavigate}
-    />
-  );
-}
-
-function TechStackRoute() {
-  const { onNavigate } = useOutletContext();
-  return (
-    <TechStackPage
-      onScrollTop={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      onNavigate={onNavigate}
-    />
-  );
-}
-
-function SettingsRoute() {
-  const { profile, onUpdateProfile, onNavigate } = useOutletContext();
-  return (
-    <SettingsPage
-      profile={profile}
-      onUpdateProfile={onUpdateProfile}
-      onNavigate={onNavigate}
-    />
-  );
-}
-
-function ComingSoonRoute() {
-  const { onNavigate } = useOutletContext();
-  return (
-    <ComingSoonPage
-      pageLabel="Page"
-      pageNum="00"
-      onNavigate={onNavigate}
-    />
-  );
-}
-
-// ─── MASTER APP ARCHITECTURE ───
 
 export default function App() {
   return (
@@ -118,29 +62,7 @@ export default function App() {
       <AuthProvider>
         <UIProvider>
           <BrowserRouter>
-            <Routes>
-              {/* Public Routes */}
-              <Route path="/" element={<LandingPageRoute />} />
-              <Route path="/login" element={<LoginPage />} />
-
-              {/* Protected App Routes with Layout Shell */}
-              <Route
-                element={
-                  <ProtectedRoute>
-                    <MainLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route path="/overview" element={<OverviewRoute />} />
-                <Route path="/progress" element={<ProblemRoute />} />
-                <Route path="/analytics" element={<AnalyticsRoute />} />
-                <Route path="/goals" element={<GoalsRoute />} />
-                <Route path="/dashboard" element={<DashboardRoute />} />
-                <Route path="/tech-stack" element={<TechStackRoute />} />
-                <Route path="/settings" element={<SettingsRoute />} />
-                <Route path="*" element={<ComingSoonRoute />} />
-              </Route>
-            </Routes>
+            <AppRoutes />
           </BrowserRouter>
         </UIProvider>
       </AuthProvider>
