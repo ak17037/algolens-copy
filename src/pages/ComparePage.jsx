@@ -1,122 +1,100 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { ArrowLeftRight } from 'lucide-react';
-import PageHeader from '../components/PageHeader';
-import PageLoader from '../components/PageLoader';
+import { PageHeader } from '../components/PageHeader';
+import { Loader, StatusMessage } from '../components/StatusMessage';
 import FormField from '../components/FormField';
-import StatusMessage from '../components/StatusMessage';
-import ChartFrame from '../components/charts/ChartFrame';
-import MultiRatingChart from '../components/charts/MultiRatingChart';
-import GroupedBarChart from '../components/charts/GroupedBarChart';
+import { BarChartView, ChartCard, RatingChart } from '../components/Charts';
 import useAsync from '../hooks/useAsync';
-import useChartTheme from '../hooks/useChartTheme';
-import { fetchCodeforces } from '../services/platforms/codeforces';
-import { selectAccount } from '../store/platformsSlice';
-import { hasErrors, validateCompare } from '../utils/validation';
-import { capitalize, formatNumber } from '../utils/format';
+import useForm from '../hooks/useForm';
+import { fetchCodeforces, fetchLeetCode } from '../services/platforms';
+import { validateCompare } from '../utils/validation';
+import { formatNumber } from '../utils/format';
 
-const selectCodeforces = selectAccount('codeforces');
+// The two sites you can compare on. `difficulty` turns a profile into [{ label, value }] bars.
+const SITES = {
+  codeforces: {
+    name: 'Codeforces',
+    fetch: fetchCodeforces,
+    difficulty: (d) => d.byDifficulty,
+    example: 'tourist against jiangly'
+  },
+  leetcode: {
+    name: 'LeetCode',
+    fetch: fetchLeetCode,
+    difficulty: (d) => [
+      { label: 'Easy', value: d.easy },
+      { label: 'Medium', value: d.medium },
+      { label: 'Hard', value: d.hard }
+    ],
+    example: 'lee215 against votrubac'
+  }
+};
 
-// Rows of the comparison table: label + how to read the value
 const METRICS = [
-  { label: 'Rating', get: (d) => d.rating },
-  { label: 'Highest rating', get: (d) => d.maxRating },
-  { label: 'Problems solved', get: (d) => d.solved },
-  { label: 'Rated contests', get: (d) => d.contests }
+  ['Rating', (d) => d.rating],
+  ['Highest rating', (d) => d.maxRating],
+  ['Problems solved', (d) => d.solved],
+  ['Contests', (d) => d.contests]
 ];
+const COLORS = ['#4f46e5', '#f47230'];
 
-// Dynamic page driven by the URL: /compare?you=tourist&friend=jiangly
+// Driven by the URL, e.g. /compare?site=leetcode&you=lee215&friend=votrubac (so a comparison can be shared)
 export default function ComparePage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const myCodeforces = useSelector(selectCodeforces);
-  const { series } = useChartTheme();
+  const [params, setParams] = useSearchParams();
+  const siteId = params.get('site') === 'leetcode' ? 'leetcode' : 'codeforces';
+  const site = SITES[siteId];
+  const you = params.get('you') ?? '';
+  const friend = params.get('friend') ?? '';
+  const accounts = useSelector((state) => state.platforms.accounts);
+  const { form, setForm, setErrors, field, validate } = useForm({ you: you || accounts[siteId]?.handle || '', friend });
 
-  const you = searchParams.get('you') ?? '';
-  const friend = searchParams.get('friend') ?? '';
-
-  const [form, setForm] = useState({ you: you || myCodeforces?.handle || '', friend });
-  const [errors, setErrors] = useState({});
-
-  // Fetch both profiles one after the other (Codeforces limits requests per second)
+  // Fetch both users one after the other (APIs limit requests per second)
   const loadBoth = useCallback(async () => {
     if (!you || !friend) return null;
-    const first = await fetchCodeforces(you);
-    const second = await fetchCodeforces(friend);
-    return [first, second];
-  }, [you, friend]);
-  const { status, data, error, reload } = useAsync(loadBoth, [loadBoth]);
+    return [await site.fetch(you), await site.fetch(friend)];
+  }, [site, you, friend]);
+  const { status, data, error, reload } = useAsync(loadBoth);
 
-  const colors = [series.codeforces, series.leetcode];
-
-  const difficultyData = useMemo(() => {
-    if (!data) return [];
-    return data[0].byDifficulty.map((range, i) => ({
-      label: range.label,
-      a: range.value,
-      b: data[1].byDifficulty[i].value
-    }));
-  }, [data]);
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: undefined }));
+  const switchSite = (id) => {
+    setParams({ site: id });
+    setForm({ you: accounts[id]?.handle ?? '', friend: '' }); // start with your own connected username
+    setErrors({});
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const validationErrors = validateCompare(form);
-    setErrors(validationErrors);
-    if (hasErrors(validationErrors)) return;
-    setSearchParams({ you: form.you.trim(), friend: form.friend.trim() });
+    if (validate(validateCompare)) setParams({ site: siteId, you: form.you.trim(), friend: form.friend.trim() });
   };
-
-  const swap = () => setForm((prev) => ({ you: prev.friend, friend: prev.you }));
 
   return (
     <div className="page">
-      <PageHeader title="Compare with a friend" description="Put two Codeforces profiles side by side." />
+      <PageHeader title="Compare with a friend" description={`Put two ${site.name} profiles side by side.`} />
 
-      <section className="panel section" aria-labelledby="compare-form-title">
-        <h2 id="compare-form-title">Choose two users</h2>
+      <section className="panel section" aria-label="Choose two users">
+        <div className="segmented" role="group" aria-label="Platform">
+          {Object.entries(SITES).map(([id, s]) => (
+            <button key={id} type="button" aria-pressed={id === siteId} onClick={() => switchSite(id)}>
+              {s.name}
+            </button>
+          ))}
+        </div>
         <form className="filter-form" onSubmit={handleSubmit} noValidate>
-          <FormField
-            label="Your username"
-            name="you"
-            value={form.you}
-            onChange={handleChange}
-            error={errors.you}
-            autoComplete="off"
-          />
-          <FormField
-            label="Friend's username"
-            name="friend"
-            value={form.friend}
-            onChange={handleChange}
-            error={errors.friend}
-            autoComplete="off"
-          />
-          <div className="form-actions">
-            <button type="button" className="btn" onClick={swap} aria-label="Swap usernames">
-              <ArrowLeftRight size={16} aria-hidden="true" />
-            </button>
-          </div>
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary">
-              Compare
-            </button>
-          </div>
+          <FormField label="Your username" autoComplete="off" {...field('you')} />
+          <FormField label="Friend's username" autoComplete="off" {...field('friend')} />
+          <button type="submit" className="btn btn-primary">
+            Compare
+          </button>
         </form>
       </section>
 
       {!you || !friend ? (
         <StatusMessage
           title="Enter two usernames"
-          message="Try your handle against a friend's, or tourist against jiangly."
+          message={`Try your handle against a friend's, or ${site.example}.`}
         />
       ) : status === 'loading' ? (
-        <PageLoader label={`Loading ${you} and ${friend}…`} />
+        <Loader label={`Loading ${you} and ${friend}…`} />
       ) : status === 'error' ? (
         <StatusMessage variant="error" title="Couldn't compare these users" message={error}>
           <button type="button" className="btn btn-sm" onClick={reload}>
@@ -126,75 +104,54 @@ export default function ComparePage() {
       ) : (
         data && (
           <>
-            <section className="panel section" aria-labelledby="compare-table-title">
-              <h2 id="compare-table-title">Head to head</h2>
-              <div className="table-scroll">
-                <table className="standings compare-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Metric</th>
-                      {data.map((profile, i) => (
-                        <th scope="col" className="col-num" key={profile.handle}>
-                          <span
-                            className="sync-dot"
-                            style={{ background: colors[i], display: 'inline-block' }}
-                            aria-hidden="true"
-                          />{' '}
-                          {profile.handle}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <th scope="row">Rank</th>
-                      {data.map((profile) => (
-                        <td className="col-num" key={profile.handle}>
-                          {capitalize(profile.rank)}
-                        </td>
-                      ))}
-                    </tr>
-                    {METRICS.map((metric) => {
-                      const [a, b] = data.map((profile) => metric.get(profile) ?? 0);
-                      return (
-                        <tr key={metric.label}>
-                          <th scope="row">{metric.label}</th>
-                          <td className={`col-num${a > b ? ' is-leader' : ''}`}>{formatNumber(metric.get(data[0]))}</td>
-                          <td className={`col-num${b > a ? ' is-leader' : ''}`}>{formatNumber(metric.get(data[1]))}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+            <section className="panel section" aria-label="Head to head">
+              <h2>Head to head</h2>
+              <table className="standings compare-table">
+                <thead>
+                  <tr>
+                    <th>Metric</th>
+                    {data.map((p, i) => (
+                      <th key={i} className="col-num">
+                        <span className="dot" style={{ background: COLORS[i] }} /> {p.handle}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {METRICS.map(([label, get]) => {
+                    const [a, b] = data.map((p) => get(p) ?? 0);
+                    return (
+                      <tr key={label}>
+                        <th>{label}</th>
+                        <td className={`col-num${a > b ? ' is-leader' : ''}`}>{formatNumber(get(data[0]))}</td>
+                        <td className={`col-num${b > a ? ' is-leader' : ''}`}>{formatNumber(get(data[1]))}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </section>
 
             <div className="grid-2">
-              <ChartFrame title="Rating history" caption="Rating after each rated contest.">
-                <MultiRatingChart
-                  series={data.map((profile, i) => ({
-                    name: profile.handle,
-                    color: colors[i],
-                    points: profile.ratingHistory
-                  }))}
+              <ChartCard title="Rating history" caption="Rating after each rated contest.">
+                <RatingChart
+                  series={data.map((p, i) => ({ name: p.handle, color: COLORS[i], points: p.ratingHistory }))}
                 />
-              </ChartFrame>
-              <ChartFrame
+              </ChartCard>
+              <ChartCard
                 title="Solved problems by difficulty"
-                caption="Codeforces problem rating of each solved problem."
-                table={{
-                  columns: ['Difficulty', data[0].handle, data[1].handle],
-                  rows: difficultyData.map((d) => [d.label, d.a, d.b])
-                }}
+                caption={siteId === 'leetcode' ? 'LeetCode difficulty.' : 'Codeforces problem rating.'}
               >
-                <GroupedBarChart
-                  data={difficultyData}
+                <BarChartView
+                  data={site
+                    .difficulty(data[0])
+                    .map((row, i) => ({ label: row.label, a: row.value, b: site.difficulty(data[1])[i].value }))}
                   bars={[
-                    { key: 'a', name: data[0].handle, color: colors[0] },
-                    { key: 'b', name: data[1].handle, color: colors[1] }
+                    { key: 'a', name: data[0].handle, color: COLORS[0] },
+                    { key: 'b', name: data[1].handle, color: COLORS[1] }
                   ]}
                 />
-              </ChartFrame>
+              </ChartCard>
             </div>
           </>
         )

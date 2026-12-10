@@ -1,19 +1,12 @@
-import React, { memo } from 'react';
-import { AlertCircle, Inbox } from 'lucide-react';
+import React from 'react';
+import { AlertCircle, Inbox, Loader2 } from 'lucide-react';
 
-/**
- * Empty or error state.
- * variant="error" → red alert, usually with a Retry action
- * variant="empty" → neutral message that invites the next step
- * `children` can hold any action (a button or a link).
- */
-function StatusMessage({ variant = 'empty', title, message, children }) {
-  const isError = variant === 'error';
-  const Icon = isError ? AlertCircle : Inbox;
-
+// Empty state (variant="empty") or error state (variant="error"). children = an action button or link.
+export function StatusMessage({ variant = 'empty', title, message, children }) {
+  const Icon = variant === 'error' ? AlertCircle : Inbox;
   return (
-    <div className={`status-message status-message--${variant}`} role={isError ? 'alert' : 'status'}>
-      <Icon size={20} className="status-message-icon" aria-hidden="true" />
+    <div className={`status-message ${variant}`} role={variant === 'error' ? 'alert' : 'status'}>
+      <Icon size={20} aria-hidden="true" />
       <div className="status-message-body">
         <strong>{title}</strong>
         {message && <p>{message}</p>}
@@ -23,4 +16,12 @@ function StatusMessage({ variant = 'empty', title, message, children }) {
   );
 }
 
-export default memo(StatusMessage);
+// Loading state (also the <Suspense> fallback while a page's code downloads)
+export function Loader({ label = 'Loading…' }) {
+  return (
+    <div className="page-loader" role="status">
+      <Loader2 size={24} className="spin" aria-hidden="true" />
+      {label}
+    </div>
+  );
+}

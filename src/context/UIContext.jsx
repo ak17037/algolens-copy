@@ -1,51 +1,33 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { UIContext } from './contexts';
-import useMediaQuery from '../hooks/useMediaQuery';
 
-const THEME_KEY = 'algolens_theme';
-
-function readSavedTheme() {
-  try {
-    return localStorage.getItem(THEME_KEY) ?? 'light';
-  } catch {
-    return 'light';
-  }
-}
-
-// Interface state shared across the app: theme, mobile menu, toast messages
+// Interface state shared by every page: light/dark theme, mobile menu, toast message
 export function UIProvider({ children }) {
-  const [theme, setThemeState] = useState(readSavedTheme); // 'light' | 'dark' | 'system'
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [toast, setToast] = useState(null); // { message, type }
-  const toastTimer = useRef(null);
+  const [theme, setThemeState] = useState(() => localStorage.getItem('algolens_theme') ?? 'light');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+  const timer = useRef(null);
 
-  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
-  const resolvedTheme = theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme;
-
-  // Apply the theme to <html data-theme="..."> so the CSS variables switch
+  // <html data-theme="dark"> switches the CSS colour variables
   useEffect(() => {
-    document.documentElement.dataset.theme = resolvedTheme;
-  }, [resolvedTheme]);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   const setTheme = useCallback((next) => {
     setThemeState(next);
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch {
-      // ignore: theme just won't be remembered
-    }
+    localStorage.setItem('algolens_theme', next);
   }, []);
 
-  const showToast = useCallback((message, type = 'success') => {
-    clearTimeout(toastTimer.current);
-    setToast({ message, type });
-    toastTimer.current = setTimeout(() => setToast(null), 3500);
+  // Show a short message for 3.5 seconds
+  const showToast = useCallback((message) => {
+    clearTimeout(timer.current);
+    setToast(message);
+    timer.current = setTimeout(() => setToast(null), 3500);
   }, []);
 
   const value = useMemo(
-    () => ({ theme, resolvedTheme, setTheme, mobileNavOpen, setMobileNavOpen, toast, showToast }),
-    [theme, resolvedTheme, setTheme, mobileNavOpen, toast, showToast]
+    () => ({ theme, setTheme, menuOpen, setMenuOpen, toast, showToast }),
+    [theme, setTheme, menuOpen, toast, showToast]
   );
-
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
 }

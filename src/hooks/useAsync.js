@@ -1,26 +1,26 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-/**
- * Runs an async function when the component mounts (and when `deps` change)
- * and tracks its state: { status: 'loading' | 'success' | 'error', data, error, reload }.
- * Used for page-level data that doesn't need to live in Redux (contests, problem set).
- */
-export default function useAsync(asyncFn, deps = []) {
-  const [state, setState] = useState({ status: 'loading', data: null, error: null });
+// Runs an async function and tracks { status: 'loading' | 'success' | 'error', data, error, reload }.
+// Used for page data that doesn't need Redux (contests, problem set, compare).
+export default function useAsync(asyncFn) {
   const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState({ request: null });
+  // A new "request" whenever the function changes or reload() is called
+  const request = useMemo(() => ({ asyncFn, attempt }), [asyncFn, attempt]);
 
   useEffect(() => {
-    let cancelled = false; // ignore the answer if the component unmounted meanwhile
-    setState((prev) => ({ ...prev, status: 'loading', error: null }));
-    asyncFn()
-      .then((data) => !cancelled && setState({ status: 'success', data, error: null }))
-      .catch((err) => !cancelled && setState({ status: 'error', data: null, error: err.message }));
+    let cancelled = false; // ignore the answer if the page closed or a newer request started
+    request
+      .asyncFn()
+      .then((data) => !cancelled && setResult({ request, status: 'success', data }))
+      .catch((err) => !cancelled && setResult({ request, status: 'error', error: err.message }));
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, attempt]);
+  }, [request]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
-  return { ...state, reload };
+  // Until the answer for the current request arrives, we are loading
+  if (result.request !== request) return { status: 'loading', data: null, error: null, reload };
+  return { ...result, reload };
 }

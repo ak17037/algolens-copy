@@ -1,44 +1,34 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import FormField from './FormField';
 import { getInitials } from '../utils/format';
 
-/**
- * "Choose a profile" list for the login page.
- * Clicking a profile → onSelect(profile). Removing one asks for that profile's password first.
- */
+// "Choose a profile" list on the login page. Removing a profile asks for its password first.
 export default function ProfileChooser({ profiles, onSelect, onAdd, onRemove }) {
-  const [removing, setRemoving] = useState(null); // profile being removed
+  const [removing, setRemoving] = useState(null);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
 
-  const cancelRemove = () => {
-    setRemoving(null);
+  const startRemove = (profile) => {
+    setRemoving(profile);
     setPassword('');
     setError('');
   };
 
   const confirmRemove = async (event) => {
     event.preventDefault();
-    if (!password) {
-      setError('Enter the password for this profile.');
-      return;
-    }
-    setBusy(true);
     const result = await onRemove(removing, password);
-    setBusy(false);
-    if (result.success) cancelRemove();
+    if (result.success) setRemoving(null);
     else setError(result.message);
   };
 
   return (
-    <div className="profile-chooser">
+    <div className="form-grid">
       <ul className="profile-list">
         {profiles.map((profile) => (
-          <li key={profile.id} className="profile-row">
+          <li key={profile.id}>
             <button type="button" className="profile-card" onClick={() => onSelect(profile)}>
-              <span className="avatar avatar-lg" aria-hidden="true">
+              <span className="avatar" aria-hidden="true">
                 {getInitials(profile.name)}
               </span>
               <span className="profile-text">
@@ -49,51 +39,31 @@ export default function ProfileChooser({ profiles, onSelect, onAdd, onRemove }) 
             <button
               type="button"
               className="btn btn-icon btn-quiet"
-              onClick={() => {
-                cancelRemove();
-                setRemoving(profile);
-              }}
+              onClick={() => startRemove(profile)}
               aria-label={`Remove ${profile.name} from this device`}
-              title="Remove from this device"
             >
-              <Trash2 size={16} aria-hidden="true" />
+              <Trash2 size={16} />
             </button>
           </li>
         ))}
       </ul>
 
       {removing && (
-        <form className="panel remove-profile" onSubmit={confirmRemove} noValidate>
-          <div className="section-header">
-            <strong>Remove {removing.name}?</strong>
-            <button
-              type="button"
-              className="btn btn-icon btn-quiet"
-              onClick={cancelRemove}
-              aria-label="Cancel removing"
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-          <p className="muted">
-            This deletes the profile and all its saved data from this browser. It can't be undone.
-          </p>
+        <form className="panel form-grid danger-zone" onSubmit={confirmRemove} noValidate>
+          <strong>Remove {removing.name}?</strong>
+          <p className="muted">This deletes the profile and all its saved data from this browser.</p>
           <FormField
             label={`Password for ${removing.name}`}
             type="password"
-            autoComplete="current-password"
             value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setError('');
-            }}
             error={error}
+            onChange={(e) => setPassword(e.target.value)}
           />
           <div className="form-actions">
-            <button type="submit" className="btn btn-danger" disabled={busy}>
-              {busy ? 'Checking…' : 'Remove profile'}
+            <button type="submit" className="btn btn-danger">
+              Remove profile
             </button>
-            <button type="button" className="btn" onClick={cancelRemove}>
+            <button type="button" className="btn" onClick={() => setRemoving(null)}>
               Cancel
             </button>
           </div>
@@ -101,8 +71,7 @@ export default function ProfileChooser({ profiles, onSelect, onAdd, onRemove }) 
       )}
 
       <button type="button" className="btn" onClick={onAdd}>
-        <Plus size={16} aria-hidden="true" />
-        Add profile
+        <Plus size={16} /> Add profile
       </button>
     </div>
   );

@@ -1,39 +1,34 @@
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RefreshCw } from 'lucide-react';
-import PageHeader from '../components/PageHeader';
+import { PageHeader } from '../components/PageHeader';
 import PlatformCard from '../components/PlatformCard';
-import StatusMessage from '../components/StatusMessage';
+import { StatusMessage } from '../components/StatusMessage';
 import { PLATFORMS } from '../config/platforms';
-import { selectAccounts, selectSyncingAll, syncAllPlatforms, syncPlatform } from '../store/platformsSlice';
+import { syncAllPlatforms, syncPlatform } from '../store/platformsSlice';
 
 export default function PlatformsPage() {
   const dispatch = useDispatch();
-  const accounts = useSelector(selectAccounts);
-  const syncingAll = useSelector(selectSyncingAll);
-  const [fillingSamples, setFillingSamples] = useState(false);
-
+  const { accounts, syncingAll } = useSelector((state) => state.platforms);
+  const [loadingSamples, setLoadingSamples] = useState(false);
   const hasAccounts = Object.keys(accounts).length > 0;
 
   // Connect every platform with a well-known public profile, one request at a time
-  const loadSampleProfiles = async () => {
-    setFillingSamples(true);
-    for (const platform of PLATFORMS) {
-      await dispatch(syncPlatform({ platformId: platform.id, handle: platform.sampleHandle }));
-    }
-    setFillingSamples(false);
+  const loadSamples = async () => {
+    setLoadingSamples(true);
+    for (const p of PLATFORMS) await dispatch(syncPlatform({ platformId: p.id, handle: p.sampleHandle }));
+    setLoadingSamples(false);
   };
 
   return (
     <div className="page">
       <PageHeader
         title="Platforms"
-        description="Add your username on each site. AlgoLens only reads public profile data, so no passwords are needed."
+        description="Add your username on each site. Only public profile data is read, so no passwords are needed."
       >
         {hasAccounts && (
           <button type="button" className="btn" onClick={() => dispatch(syncAllPlatforms())} disabled={syncingAll}>
-            <RefreshCw size={16} className={syncingAll ? 'spin' : ''} aria-hidden="true" />
-            {syncingAll ? 'Refreshing…' : 'Refresh all'}
+            <RefreshCw size={16} className={syncingAll ? 'spin' : ''} /> {syncingAll ? 'Refreshing…' : 'Refresh all'}
           </button>
         )}
       </PageHeader>
@@ -43,22 +38,16 @@ export default function PlatformsPage() {
           title="No platforms connected yet"
           message="Enter a username below, or load well-known public profiles to see how AlgoLens works."
         >
-          <button type="button" className="btn btn-sm" onClick={loadSampleProfiles} disabled={fillingSamples}>
-            {fillingSamples ? 'Loading sample profiles…' : 'Use sample profiles'}
+          <button type="button" className="btn btn-sm" onClick={loadSamples} disabled={loadingSamples}>
+            {loadingSamples ? 'Loading sample profiles…' : 'Use sample profiles'}
           </button>
         </StatusMessage>
       )}
 
-      <div className="platform-list">
-        {PLATFORMS.map((platform) => (
-          // key includes the saved handle so the input resets when the handle changes elsewhere
-          <PlatformCard
-            key={`${platform.id}-${accounts[platform.id]?.handle ?? ''}`}
-            platform={platform}
-            account={accounts[platform.id]}
-          />
-        ))}
-      </div>
+      {PLATFORMS.map((p) => (
+        // the key includes the handle, so the input resets if the handle changes elsewhere
+        <PlatformCard key={`${p.id}-${accounts[p.id]?.handle}`} platform={p} account={accounts[p.id]} />
+      ))}
     </div>
   );
 }

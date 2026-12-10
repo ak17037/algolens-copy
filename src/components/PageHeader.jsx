@@ -1,6 +1,7 @@
 import React from 'react';
 
-export default function PageHeader({ title, description, children }) {
+// Title + description at the top of a page; children are buttons on the right
+export function PageHeader({ title, description, children }) {
   return (
     <header className="page-header">
       <div>
@@ -9,5 +10,20 @@ export default function PageHeader({ title, description, children }) {
       </div>
       {children && <div className="form-actions">{children}</div>}
     </header>
+  );
+}
+
+// A row of headline numbers. items: [{ label, value, note }]
+export function Figures({ items }) {
+  return (
+    <dl className="figures">
+      {items.map((item) => (
+        <div className="figure" key={item.label}>
+          <dt>{item.label}</dt>
+          <dd className="figure-value">{item.value}</dd>
+          {item.note && <dd className="figure-note">{item.note}</dd>}
+        </div>
+      ))}
+    </dl>
   );
 }

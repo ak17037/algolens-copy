@@ -1,12 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarClock, ExternalLink, RefreshCw } from 'lucide-react';
-import PageHeader from '../components/PageHeader';
-import PageLoader from '../components/PageLoader';
-import StatusMessage from '../components/StatusMessage';
+import { PageHeader } from '../components/PageHeader';
+import { Loader, StatusMessage } from '../components/StatusMessage';
 import useAsync from '../hooks/useAsync';
-import useNow from '../hooks/useNow';
-import { fetchUpcomingContests } from '../services/codeforcesPublic';
-import { CONTEST_TYPES, filterContests, formatCountdown, formatDuration } from '../utils/contests';
+import { fetchUpcomingContests } from '../services/platforms';
+import { CONTEST_TYPES, filterContests } from '../utils/stats';
+import { formatCountdown, formatDuration } from '../utils/format';
 
 const dateFormat = new Intl.DateTimeFormat('en-IN', {
   weekday: 'short',
@@ -17,11 +16,17 @@ const dateFormat = new Intl.DateTimeFormat('en-IN', {
 });
 
 export default function ContestsPage() {
-  const { status, data: contests, error, reload } = useAsync(fetchUpcomingContests);
+  const { status, data, error, reload } = useAsync(fetchUpcomingContests);
   const [type, setType] = useState('all');
-  const now = useNow(30000); // re-render every 30 s so countdowns stay current
+  const [now, setNow] = useState(Date.now);
 
-  const visible = useMemo(() => filterContests(contests ?? [], type), [contests, type]);
+  // Re-render every 30 seconds so the countdowns stay current; the cleanup stops the timer
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const contests = useMemo(() => filterContests(data ?? [], type), [data, type]);
 
   return (
     <div className="page">
@@ -30,8 +35,7 @@ export default function ContestsPage() {
         description="Codeforces rounds you can register for, with a live countdown."
       >
         <button type="button" className="btn" onClick={reload} disabled={status === 'loading'}>
-          <RefreshCw size={16} className={status === 'loading' ? 'spin' : ''} aria-hidden="true" />
-          Refresh
+          <RefreshCw size={16} className={status === 'loading' ? 'spin' : ''} /> Refresh
         </button>
       </PageHeader>
 
@@ -43,8 +47,7 @@ export default function ContestsPage() {
         ))}
       </div>
 
-      {status === 'loading' && <PageLoader label="Loading contests…" />}
-
+      {status === 'loading' && <Loader label="Loading contests…" />}
       {status === 'error' && (
         <StatusMessage variant="error" title="Couldn't load contests" message={error}>
           <button type="button" className="btn btn-sm" onClick={reload}>
@@ -52,48 +55,29 @@ export default function ContestsPage() {
           </button>
         </StatusMessage>
       )}
-
-      {status === 'success' && visible.length === 0 && (
-        <StatusMessage
-          title="No upcoming contests"
-          message={
-            type === 'all'
-              ? 'Codeforces has not announced new rounds yet.'
-              : 'No contests of this type are scheduled yet.'
-          }
-        >
-          {type !== 'all' && (
-            <button type="button" className="btn btn-sm" onClick={() => setType('all')}>
-              Show all
-            </button>
-          )}
-        </StatusMessage>
+      {status === 'success' && contests.length === 0 && (
+        <StatusMessage title="No upcoming contests" message="No contests of this type are scheduled yet." />
       )}
-
-      {status === 'success' && visible.length > 0 && (
+      {status === 'success' && contests.length > 0 && (
         <ul className="contest-list">
-          {visible.map((contest) => {
-            const startsIn = contest.startTime - now;
-            return (
-              <li key={contest.id} className="panel contest-item">
-                <div className="contest-when">
-                  <span className="contest-countdown num">{formatCountdown(startsIn)}</span>
-                  <span className="muted">to start</span>
-                </div>
-                <div className="contest-info">
-                  <h2>{contest.name}</h2>
-                  <p className="contest-meta">
-                    <CalendarClock size={14} aria-hidden="true" />
-                    {dateFormat.format(contest.startTime)} · {formatDuration(contest.durationMinutes)}
-                  </p>
-                </div>
-                <a className="btn btn-sm" href={contest.url} target="_blank" rel="noreferrer">
-                  <ExternalLink size={14} aria-hidden="true" />
-                  Register
-                </a>
-              </li>
-            );
-          })}
+          {contests.map((c) => (
+            <li key={c.id} className="panel contest-item">
+              <div className="contest-when">
+                <strong>{formatCountdown(c.startTime - now)}</strong>
+                <span className="muted">to start</span>
+              </div>
+              <div>
+                <h2>{c.name}</h2>
+                <p className="muted">
+                  <CalendarClock size={14} className="inline" /> {dateFormat.format(c.startTime)} ·{' '}
+                  {formatDuration(c.durationMinutes)}
+                </p>
+              </div>
+              <a className="btn btn-sm" href={c.url} target="_blank" rel="noreferrer">
+                <ExternalLink size={14} /> Register
+              </a>
+            </li>
+          ))}
         </ul>
       )}
     </div>

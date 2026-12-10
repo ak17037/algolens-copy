@@ -1,14 +1,14 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import store from './store';
 import { AuthProvider } from './context/AuthContext';
 import { UIProvider } from './context/UIContext';
 import MainLayout from './layouts/MainLayout';
 import ProtectedRoute from './layouts/ProtectedRoute';
-import PageLoader from './components/PageLoader';
+import { Loader, StatusMessage } from './components/StatusMessage';
 
-// Route-based code splitting: each page is downloaded only when first visited
+// Code splitting: each page's code is downloaded only when it is first visited
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
@@ -20,17 +20,26 @@ const ComparePage = lazy(() => import('./pages/ComparePage'));
 const PracticeLogPage = lazy(() => import('./pages/PracticeLogPage'));
 const GoalsPage = lazy(() => import('./pages/GoalsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+
+function NotFound() {
+  return (
+    <div className="auth-page">
+      <StatusMessage title="Page not found" message="This address doesn't match any page in AlgoLens.">
+        <Link to="/" className="btn btn-sm">
+          Home page
+        </Link>
+      </StatusMessage>
+    </div>
+  );
+}
 
 export function AppRoutes() {
   return (
-    <Suspense fallback={<PageLoader />}>
+    <Suspense fallback={<Loader />}>
       <Routes>
-        {/* Public pages */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
-
-        {/* Logged-in pages share MainLayout (nested routes render inside its <Outlet />) */}
+        {/* Logged-in pages: nested routes render inside MainLayout's <Outlet /> */}
         <Route
           element={
             <ProtectedRoute>
@@ -46,11 +55,9 @@ export function AppRoutes() {
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/practice-log" element={<PracticeLogPage />} />
           <Route path="/goals" element={<GoalsPage />} />
-          <Route path="/settings" element={<Navigate to="/settings/profile" replace />} />
-          <Route path="/settings/:tab" element={<SettingsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
-
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   );

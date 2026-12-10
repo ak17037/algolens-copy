@@ -7,10 +7,10 @@ import { AuthProvider } from '../context/AuthContext';
 import { UIProvider } from '../context/UIContext';
 import { registerUser } from '../services/auth';
 
-// Render with the same providers the real app uses (Redux, Auth, UI, Router)
+// Render with the same providers as the real app (Redux, Auth, UI, Router)
 export function renderWithProviders(ui, { route = '/', preloadedState } = {}) {
   const store = createAppStore(preloadedState);
-  const result = render(
+  render(
     <Provider store={store}>
       <AuthProvider>
         <UIProvider>
@@ -19,15 +19,9 @@ export function renderWithProviders(ui, { route = '/', preloadedState } = {}) {
       </AuthProvider>
     </Provider>
   );
-  return { store, ...result };
+  return store;
 }
 
-// Create a profile and log it in (writes the session to localStorage)
-export async function seedUser(password = 'secret123') {
-  return (await registerUser({ name: 'Test User', email: 'test@algolens.dev', password })).user;
-}
-
-// Build a platforms state with one connected account
-export function platformsState(accounts = {}) {
-  return { platforms: { ownerId: null, accounts, syncingAll: false } };
-}
+// Create a profile and log it in
+export const seedUser = async () =>
+  (await registerUser({ name: 'Test User', email: 'test@algolens.dev', password: 'secret123' })).user;

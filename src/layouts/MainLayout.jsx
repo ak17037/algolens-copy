@@ -4,83 +4,66 @@ import { useDispatch, useSelector } from 'react-redux';
 import Sidebar from '../components/Sidebar';
 import TopBar from '../components/TopBar';
 import Toast from '../components/Toast';
-import AppFooter from '../components/AppFooter';
-import PageLoader from '../components/PageLoader';
-import { useAuth } from '../hooks/useAuth';
-import { useUI } from '../hooks/useUI';
+import { Loader } from '../components/StatusMessage';
+import { useAuth, useUI } from '../context/contexts';
 import usePersistUserData from '../hooks/usePersistUserData';
 import { userDataCleared } from '../store/userDataActions';
-import { NAV_ITEMS } from '../config/navigation';
 import { selectSummary } from '../store/platformsSlice';
+import { NAV_ITEMS } from '../config/platforms';
 
 // Layout for every logged-in page: sidebar + top bar + the current page (<Outlet />)
 export default function MainLayout() {
   const { user, logout } = useAuth();
-  const { mobileNavOpen, setMobileNavOpen } = useUI();
+  const { menuOpen, setMenuOpen } = useUI();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isDataReady = usePersistUserData();
-
   const { connectedCount } = useSelector(selectSummary);
-  const currentPage = NAV_ITEMS.find((item) => pathname.startsWith(item.path));
-  const currentTitle = currentPage?.label ?? 'AlgoLens';
+  const page = NAV_ITEMS.find((item) => pathname.startsWith(item.path));
 
-  const closeMenu = useCallback(() => setMobileNavOpen(false), [setMobileNavOpen]);
-  const openMenu = useCallback(() => setMobileNavOpen(true), [setMobileNavOpen]);
+  // useCallback keeps these functions the same between renders, so the memoized Sidebar doesn't re-render
+  const closeMenu = useCallback(() => setMenuOpen(false), [setMenuOpen]);
+  const openMenu = useCallback(() => setMenuOpen(true), [setMenuOpen]);
+  const leave = useCallback(
+    (to) => {
+      dispatch(userDataCleared());
+      logout();
+      navigate(to);
+    },
+    [dispatch, logout, navigate]
+  );
+  const handleLogout = useCallback(() => leave('/'), [leave]);
+  const handleSwitchProfile = useCallback(() => leave('/login'), [leave]);
 
-  const handleLogout = useCallback(() => {
-    dispatch(userDataCleared());
-    logout();
-    navigate('/');
-  }, [dispatch, logout, navigate]);
-
-  // Log out and open the "Choose a profile" screen
-  const handleSwitchProfile = useCallback(() => {
-    dispatch(userDataCleared());
-    logout();
-    navigate('/login');
-  }, [dispatch, logout, navigate]);
-
-  // Close the mobile menu with the Escape key
+  // Browser tab title for each page
   useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') closeMenu();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [closeMenu]);
-
-  // Update the browser tab title for each page
-  useEffect(() => {
-    document.title = `${currentTitle} · AlgoLens`;
-  }, [currentTitle]);
+    document.title = `${page?.label ?? 'AlgoLens'} · AlgoLens`;
+  }, [page]);
 
   return (
     <div className="app-shell">
       <Sidebar
         connectedCount={connectedCount}
-        isOpen={mobileNavOpen}
+        isOpen={menuOpen}
         onClose={closeMenu}
         onLogout={handleLogout}
         onSwitchProfile={handleSwitchProfile}
       />
-      {mobileNavOpen && <div className="backdrop" onClick={closeMenu} aria-hidden="true" />}
-
+      {menuOpen && <div className="backdrop" onClick={closeMenu} />}
       <div className="app-content">
-        <TopBar page={currentPage} user={user} isMenuOpen={mobileNavOpen} onOpenMenu={openMenu} />
-        <main className="main" id="main">
+        <TopBar page={page} user={user} onOpenMenu={openMenu} />
+        <main className="main">
           {isDataReady ? (
-            <Suspense fallback={<PageLoader />}>
+            <Suspense fallback={<Loader />}>
               <Outlet />
             </Suspense>
           ) : (
-            <PageLoader label="Loading your data…" />
+            <Loader label="Loading your data…" />
           )}
         </main>
-        <AppFooter />
+        <footer className="app-footer">Codeforces · LeetCode · AtCoder · CodeChef · GitHub</footer>
       </div>
-
       <Toast />
     </div>
   );

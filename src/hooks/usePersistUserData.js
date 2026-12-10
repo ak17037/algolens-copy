@@ -1,49 +1,38 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useAuth } from './useAuth';
-import { loadUserData, saveUserData } from '../store/persistence';
+import { useAuth } from '../context/contexts';
+import { loadProfileData, saveProfileData } from '../services/auth';
 import { userDataLoaded } from '../store/userDataActions';
-import { selectAccounts } from '../store/platformsSlice';
-import { selectGoals } from '../store/goalsSlice';
-import { selectLogEntries } from '../store/practiceLogSlice';
 
-/**
- * Connects Redux to (encrypted) localStorage for the logged-in profile:
- * 1. after login, decrypt that profile's saved platforms, goals and practice log into Redux
- * 2. whenever they change, encrypt and save them again
- * Returns true once the profile's data is loaded.
- */
+// Connects Redux to encrypted localStorage for the logged-in profile:
+// 1. after login, decrypt the saved platforms, goals and practice log into Redux
+// 2. whenever they change, encrypt and save them again
+// Returns true once the data is loaded.
 export default function usePersistUserData() {
   const { user } = useAuth();
   const dispatch = useDispatch();
-  const ownerId = useSelector((state) => state.platforms.ownerId);
-  const accounts = useSelector(selectAccounts);
-  const goals = useSelector(selectGoals);
-  const practiceLog = useSelector(selectLogEntries);
-
-  const userId = user?.userId ?? null;
-  const dataKey = user?.dataKey ?? null;
-  const isLoaded = userId !== null && ownerId === userId;
-
-  // Encryption is async: chain the saves so an older save can never finish after a newer one
-  const saveQueue = useRef(Promise.resolve());
+  const { ownerId, accounts } = useSelector((state) => state.platforms);
+  const goals = useSelector((state) => state.goals);
+  const practiceLog = useSelector((state) => state.practiceLog.entries);
+  const isLoaded = Boolean(user) && ownerId === user.userId;
+  const saveQueue = useRef(Promise.resolve()); // saves run one after another, never out of order
 
   useEffect(() => {
-    if (!userId || ownerId === userId) return undefined;
+    if (!user || ownerId === user.userId) return undefined;
     let cancelled = false;
-    loadUserData(userId, dataKey).then((data) => {
-      if (!cancelled) dispatch(userDataLoaded({ userId, data }));
+    loadProfileData(user.userId, user.dataKey).then((data) => {
+      if (!cancelled) dispatch(userDataLoaded({ userId: user.userId, data }));
     });
     return () => {
       cancelled = true;
     };
-  }, [userId, dataKey, ownerId, dispatch]);
+  }, [user, ownerId, dispatch]);
 
   useEffect(() => {
     if (!isLoaded) return;
     const snapshot = { accounts, goals, practiceLog };
-    saveQueue.current = saveQueue.current.then(() => saveUserData(userId, dataKey, snapshot));
-  }, [isLoaded, userId, dataKey, accounts, goals, practiceLog]);
+    saveQueue.current = saveQueue.current.then(() => saveProfileData(user.userId, user.dataKey, snapshot));
+  }, [isLoaded, user, accounts, goals, practiceLog]);
 
   return isLoaded;
 }

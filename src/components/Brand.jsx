@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-// Logo: gradient "AL" tile + "AlgoLens" wordmark
+// Logo: gradient "AL" tile + "AlgoLens" + small tagline
 export default function Brand({ to = '/', tagline = 'CP Intelligence' }) {
   return (
     <Link to={to} className="brand" aria-label="AlgoLens home">

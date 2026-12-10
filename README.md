@@ -16,11 +16,11 @@ Built with **React 19, React Router 7, Redux Toolkit, the Context API and Rechar
 | Per-platform page with charts (dynamic route) | `/platforms/:platformId` |
 | Upcoming Codeforces contests with live countdown and type filter | `/contests` |
 | Problem recommender: unsolved problems at your level, weakest topics | `/recommend` |
-| Compare two Codeforces users: table + rating and difficulty charts | `/compare?you=…&friend=…` |
-| Practice log: add, edit, delete, search, filter and sort solved problems | `/practice-log` |
+| Compare two Codeforces **or LeetCode** users: table + rating and difficulty charts | `/compare?site=leetcode&you=…&friend=…` |
+| Practice log: add, delete, search, filter and sort solved problems | `/practice-log` |
 | Activity heatmap with current and longest streak | Dashboard and `/platforms/codeforces` |
 | Solved-problems goal with deadline and weekly pace | `/goals` |
-| Profile name, password change, light/dark theme, export or reset data | `/settings/:tab` |
+| Profile name, password change, export data, delete profile (theme toggle is in the top bar) | `/settings` |
 | Page not found | any other URL |
 
 Every page that loads data handles **loading, success, empty and error** states. Errors come with a **Retry** button.
@@ -35,7 +35,7 @@ Every page that loads data handles **loading, success, empty and error** states.
 | CodeChef | `codechef-api.vercel.app` (community) | Rating, stars, rating history |
 | GitHub | `api.github.com` (official) | Limited to 60 requests per hour without login |
 
-All requests go through `src/services/http.js`. Its `fetchJson()` adds a timeout through `AbortController`. Each file in `src/services/platforms/` turns its site's error format into a clear message, such as *No Codeforces user named "x"* or a rate-limit warning.
+All requests go through `src/services/http.js`. Its `fetchJson()` adds a timeout through `AbortController`. `src/services/platforms.js` has one function per site; each turns its site's error format into a clear message, such as *No Codeforces user named "x"* or a rate-limit warning.
 
 ## 3. Login and security (no server)
 
@@ -44,13 +44,13 @@ AlgoLens has no backend, so profiles live in this browser. Everything uses the b
 | What | How | Why |
 |---|---|---|
 | **Passwords** | Never stored. We store a **PBKDF2-SHA256** hash (100,000 rounds) with a random 16-byte **salt** per profile | A hash is one-way: it can check a password but can't be turned back into it. The salt makes identical passwords hash differently |
-| **Profile data** (platforms, goals, practice log) | Encrypted with **AES-GCM** using a random 256-bit **data key** per profile. Stored as `{ v, iv, data }` | Unreadable in DevTools, and one profile can't read another's data. AES-GCM also detects tampering |
-| **Data key** | Stored *locked*: encrypted with a key made from the password (PBKDF2, separate salt) | Logging in unlocks it. Changing the password only re-locks the key, so the data doesn't have to be re-encrypted |
+| **Profile data** (platforms, goals, practice log) | Encrypted with **AES-GCM**. Stored as `{ iv, data }` | Unreadable in DevTools, and one profile can't read another's data. AES-GCM also detects tampering |
+| **Data key** | Made from the password with PBKDF2 and a second salt (`keySalt`). Never stored on its own | Only the right password gives the right key. Changing the password decrypts the data and encrypts it again with the new key |
 | **Wrong passwords** | 5 failures → login locked for 30 seconds | Slows down guessing |
 | **Session** | 7 days. The unlocked data key is kept in the session so you stay logged in | Convenience trade-off: while logged in, the key is in `localStorage`. Logging out or switching profile deletes it |
-| **Old accounts** | Plain-text accounts from the earlier version are upgraded to a hash on their next login, and their data is encrypted on the next save | Nobody gets locked out |
+| **Older profiles** | Profiles made by the previous version are upgraded once, on their next login (`upgradeOldProfile`) | Nobody loses their data |
 
-**Profiles:** the login page lists the profiles saved in this browser. Pick one and type only its password, or use *Add profile* to create one. *Remove* (on the login page) and *Delete profile* (Settings → Your data) both ask for that profile's password first. *Switch profile* in the sidebar logs out and opens the chooser.
+**Profiles:** the login page lists the profiles saved in this browser. Pick one and type only its password, or use *Add profile* to create one. *Remove* (on the login page) and *Delete profile* (Settings) both ask for that profile's password first. *Switch profile* in the sidebar logs out and opens the chooser.
 
 **Limits (honest):** this is real password checking, but not server authentication. Profiles don't sync across devices, and clearing browser data deletes them. A production app would add a backend (for example Express + bcrypt + JWT) or an auth provider.
 
@@ -58,24 +58,28 @@ AlgoLens has no backend, so profiles live in this browser. Everything uses the b
 
 ```
 src/
-├── App.jsx                 routes (all pages lazy-loaded) + providers
+├── App.jsx                 routes (every page lazy-loaded), providers, 404 page
 ├── main.jsx
-├── index.css               design system: CSS variables, light/dark themes, responsive layout
-├── config/                 platforms list, navigation items, chart colours
-├── services/               http helper, crypto (Web Crypto), auth (profiles), one file per platform API
-├── store/                  Redux Toolkit: platformsSlice (async thunks), goalsSlice, practiceLogSlice, persistence
-├── context/                AuthContext (user session), UIContext (theme, mobile menu, toast)
-├── hooks/                  useAuth, useUI, useMediaQuery, useChartTheme, usePersistUserData, useAsync, useNow
-├── layouts/                MainLayout (sidebar + header + footer + <Outlet/>), ProtectedRoute
-├── components/             Sidebar, TopBar, Brand, FormField, StatusMessage, PlatformCard, Figures, ActivityHeatmap…
-│   └── charts/             ChartFrame, RatingChart, MultiRatingChart, BarChartView, GroupedBarChart, DonutChart (Recharts)
+├── index.css               all styles: colour variables, light/dark themes, responsive layout
+├── config/platforms.js     the five platforms (name, colour, API source) and the sidebar links
+├── services/
+│   ├── http.js             fetchJson() with timeout, ApiError
+│   ├── platforms.js        one fetch function per site + contests + problem set
+│   ├── crypto.js           PBKDF2 hashing and AES-GCM encryption (Web Crypto API)
+│   └── auth.js             profiles, sessions, lockout, encrypted profile data
+├── store/                  Redux Toolkit: platformsSlice (async thunks), goalsSlice, practiceLogSlice
+├── context/                AuthContext (session), UIContext (theme, menu, toast), contexts.js (useAuth, useUI)
+├── hooks/                  useForm, useAsync, usePersistUserData
+├── layouts/                MainLayout (sidebar + top bar + <Outlet/>), ProtectedRoute
+├── components/             Sidebar, TopBar, Brand, FormField, StatusMessage, PageHeader, PlatformCard,
+│                           ProfileChooser, ActivityHeatmap, Toast, ThemeToggle, Charts (all Recharts charts)
 ├── pages/                  Landing, Login, Dashboard, Platforms, PlatformDetail, Contests, Recommend,
-│                           Compare, PracticeLog, Goals, Settings, NotFound
-│   ├── platform-details/   one chart view per platform
-│   └── settings/           Profile, Security, Appearance, Data tabs
-├── utils/                  validation, formatting, goal maths, contests, recommender, activity/streaks
+│                           Compare, PracticeLog, Goals, Settings
+├── utils/                  validation.js, format.js, stats.js (goals, recommender, streaks, contests)
 └── test/                   test setup, renderWithProviders, mockFetch
 ```
+
+The whole `src` folder is under 4,000 lines (about 3,500 of app code and 450 of tests), in 54 files.
 
 ## 5. State management: why both Redux and Context?
 
@@ -85,14 +89,14 @@ src/
 | `createAsyncThunk` handles the API life cycle (`pending → fulfilled / rejected`) | Changes rarely, needs no middleware |
 | `createSelector` builds memoized totals for the dashboard | Read with `useAuth()` / `useUI()` hooks |
 
-Each user's platforms, goals and practice log are saved in `localStorage` under `algolens_data_<userId>` (see `usePersistUserData`). Different accounts on the same browser never see each other's data.
+Each user's platforms, goals and practice log are saved in `localStorage` under `algolens_data_<userId>` (encrypted, see `usePersistUserData` and section 3). Different accounts on the same browser never see each other's data.
 
 ## 6. React concepts used
 
-- **Routing:** nested routes, `<Outlet/>`, protected routes, dynamic segments (`useParams` for `/platforms/:platformId` and `/settings/:tab`), `useSearchParams` (`/login?mode=register`, `/compare?you=…&friend=…`), redirects with `<Navigate/>`, 404 route.
-- **Custom hooks:** `useAsync` (loading/success/error for page-level API calls, with `reload`), `useNow` (a clock for countdowns, with `setInterval` cleanup), `usePersistUserData`, `useMediaQuery`.
+- **Routing:** nested routes, `<Outlet/>`, protected routes, a dynamic segment (`useParams` for `/platforms/:platformId`), `useSearchParams` (`/login?mode=register`, `/compare?site=…&you=…&friend=…`), redirects with `<Navigate/>`, 404 route.
+- **Custom hooks:** `useForm` (controlled inputs + validation for every form), `useAsync` (loading/success/error for page-level API calls, with `reload`), `usePersistUserData` (load and save encrypted data).
 - **Redux Toolkit extras:** `prepare` callbacks (`entryAdded` adds an id with `nanoid`), `createSelector` with arguments (practice log search/filter/sort).
-- **Hooks:** `useState`, `useEffect` (theme, page title, Escape key), `useRef` (focus the first invalid field, toast timer), `useMemo` (chart data, repository search), `useCallback` (stable handlers for memoized children), `useId` (label ↔ input), `useSyncExternalStore` (media query).
+- **Hooks:** `useState`, `useEffect` (theme, page title, contest countdown timer with cleanup), `useRef` (focus the password box, toast timer, save queue), `useMemo` (chart data, heatmap), `useCallback` (stable handlers for memoized children), `useId` (label ↔ input), `useContext`.
 - **Forms with validation:** login/sign-up, platform usernames, goals, profile, password, recommender rating range, compare usernames, practice log entries. Errors appear inline, linked with `aria-describedby`.
 - **Performance:** every page is `React.lazy` + `Suspense`. Recharts sits in its own `charts` chunk that only chart pages download. `React.memo` is used on Sidebar, TopBar, PlatformCard and the charts.
 
@@ -113,14 +117,12 @@ Use **"Try the demo account"** and then **"Use sample profiles"** on the Platfor
 
 ## 8. Testing
 
-The project has 98 tests in 15 files, with about 76% statement coverage. They cover:
+The project has 27 tests in 4 files, with about 64% statement coverage. They cover:
 
-- `utils`: validation rules, goal maths, contest filters and countdowns, recommender, streaks and heatmap calendar
-- `services`: each platform API with a fake `fetch` (not found, rate limit, network failure), contests and problem set, crypto (hash, encrypt/decrypt, wrong key), and the auth service (no plain-text passwords, lockout, legacy upgrade, password change keeps the data key, remove profile)
-- `store`: thunks (success and error), refresh all, remove, load/clear per user, selectors, practice log add/edit/delete/search/sort
-- `components`: FormField accessibility and StatusMessage roles
-- `pages`: login (validation focus, profile chooser, wrong password, remove profile, sign-up, demo), platforms (validation, error → Retry → success), goals form, settings (password change, name), contests (error → Retry, empty filter), practice log (validate, add, edit, delete), compare (same-user check), recommender (no Codeforces)
-- `routing`: protected redirect, `/settings` → profile tab, dynamic platform id, unknown platform, 404
+- `utils`: validation rules, goal maths, recommender, heatmap calendar and streaks, contest filter, formatting
+- `services`: crypto (salted hash, encrypt/decrypt, wrong key fails), auth (no plain-text password, login errors, lockout, password change keeps the data, remove profile), Codeforces and LeetCode APIs with a fake `fetch` (success, unknown user, network failure)
+- `store`: platform thunk (loading → success / error), summary selector, practice log add/filter/sort/remove, load and clear per user
+- `pages`: protected redirect, 404, login errors and focus, sign-up, profile chooser remove, platform connect with API error, goal form, LeetCode compare
 
 ## 9. Deployment (Vercel)
 
@@ -133,5 +135,5 @@ The project has 98 tests in 15 files, with about 76% statement coverage. They co
 - Profiles are stored in this browser only (hashed and encrypted, see section 3). They don't sync across devices.
 - The LeetCode, AtCoder and CodeChef APIs are free community services and can be slow or briefly down. The app then shows the error and a Retry button.
 - GitHub allows 60 requests per hour per IP without a token.
-- Compare, the recommender and the activity heatmap use Codeforces only, because it is the one official API with full submission history.
+- The recommender and the activity heatmap use Codeforces only, because it is the one official API with full submission history. Compare supports Codeforces and LeetCode.
 - AtCoder ratings are not exposed by the API AlgoLens uses, so AtCoder shows solved problems and activity instead.

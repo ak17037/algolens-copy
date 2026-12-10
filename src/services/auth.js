@@ -1,32 +1,16 @@
-// Browser-only accounts ("profiles"). Nothing is sent to a server.
-//
-// For each profile we store:
-//   passwordHash + salt   → PBKDF2 hash, used to check the password (the password itself is never stored)
-//   lockedDataKey         → the profile's random data key, encrypted with a key made from the password
-// The profile's data (platforms, goals, practice log) is encrypted with that data key.
-// Changing the password only re-locks the data key; the data itself doesn't need re-encrypting.
-import {
-  PBKDF2_ITERATIONS,
-  decryptText,
-  encryptText,
-  generateDataKey,
-  hashPassword,
-  keyFromPassword,
-  randomBase64,
-  safeEqual
-} from './crypto';
+// Profiles stored in this browser only (no server).
+// For each profile we keep: name, email, salt + passwordHash (the password itself is never stored).
+// The profile's data is encrypted with a key made from the password (PBKDF2 with a second salt, keySalt).
+import { decryptJson, decryptText, encryptJson, pbkdf2, randomSalt } from './crypto';
 
-const USERS_KEY = 'algolens_users';
-const SESSION_KEY = 'algolens_session';
-const LOCKOUT_KEY = 'algolens_lockout';
-const DATA_PREFIX = 'algolens_data_';
-const SESSION_DAYS = 7;
+const USERS = 'algolens_users';
+const SESSION = 'algolens_session';
+const LOCKOUT = 'algolens_lockout';
+const dataKeyFor = (userId) => `algolens_data_${userId}`;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_ATTEMPTS = 5;
-export const LOCKOUT_MS = 30 * 1000;
-
 export const DEMO_ACCOUNT = { name: 'Demo Student', email: 'demo@algolens.dev', password: 'demo1234' };
 
-// ─── storage helpers ───
 function readJson(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
@@ -34,193 +18,145 @@ function readJson(key, fallback) {
     return fallback;
   }
 }
+const writeJson = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const readUsers = () => readJson(USERS, []);
+const saveUser = (user) => writeJson(USERS, [...readUsers().filter((u) => u.id !== user.id), user]);
+const findUser = (email) => readUsers().find((u) => u.email === email.trim().toLowerCase());
 
-const readUsers = () => readJson(USERS_KEY, []);
-const writeUsers = (users) => localStorage.setItem(USERS_KEY, JSON.stringify(users));
-const normalizeEmail = (email) =>
-  String(email ?? '')
-    .trim()
-    .toLowerCase();
-const findByEmail = (email) => readUsers().find((u) => u.email === normalizeEmail(email));
-
-function saveUser(user) {
-  const others = readUsers().filter((u) => u.id !== user.id);
-  writeUsers([...others, user]);
-}
-
-// ─── password hash + locked data key ───
-async function createCredentials(password, dataKey) {
-  const salt = randomBase64();
-  const keySalt = randomBase64();
-  const passwordKey = await keyFromPassword(password, keySalt);
-  return {
-    salt,
-    keySalt,
-    iterations: PBKDF2_ITERATIONS,
-    passwordHash: await hashPassword(password, salt),
-    lockedDataKey: await encryptText(passwordKey, dataKey)
-  };
-}
-
-async function checkPassword(user, password) {
-  const hash = await hashPassword(password, user.salt, user.iterations);
-  return safeEqual(hash, user.passwordHash);
-}
-
-async function unlockDataKey(user, password) {
-  const passwordKey = await keyFromPassword(password, user.keySalt, user.iterations);
-  return decryptText(passwordKey, user.lockedDataKey);
-}
-
-// Accounts made by the older version stored the password in plain text: upgrade them on login
-async function upgradeLegacyUser(user) {
-  const { password, ...rest } = user;
-  const upgraded = { ...rest, ...(await createCredentials(password, generateDataKey())) };
-  saveUser(upgraded);
-  return upgraded;
-}
-
-// ─── lockout after too many wrong passwords ───
-function readLockouts() {
-  return readJson(LOCKOUT_KEY, {});
-}
-
-export function getLockout(email, now = Date.now()) {
-  const entry = readLockouts()[normalizeEmail(email)];
-  if (entry?.lockedUntil > now) return Math.ceil((entry.lockedUntil - now) / 1000); // seconds left
-  return 0;
-}
-
-function recordFailure(email, now = Date.now()) {
-  const lockouts = readLockouts();
-  const key = normalizeEmail(email);
-  const failures = (lockouts[key]?.lockedUntil > now ? 0 : (lockouts[key]?.failures ?? 0)) + 1;
-  lockouts[key] =
-    failures >= MAX_ATTEMPTS ? { failures: 0, lockedUntil: now + LOCKOUT_MS } : { failures, lockedUntil: 0 };
-  localStorage.setItem(LOCKOUT_KEY, JSON.stringify(lockouts));
-  return MAX_ATTEMPTS - failures;
-}
-
-function clearFailures(email) {
-  const lockouts = readLockouts();
-  delete lockouts[normalizeEmail(email)];
-  localStorage.setItem(LOCKOUT_KEY, JSON.stringify(lockouts));
-}
-
-// ─── sessions ───
-// The data key is kept in the session so you stay logged in for 7 days without retyping the password.
-function startSession(user, dataKey) {
-  const session = {
-    userId: user.id,
-    name: user.name,
-    email: user.email,
-    dataKey,
-    expiresAt: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
-  };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  return session;
-}
-
+// ─── Session: who is logged in, plus their data key (kept for 7 days) ───
 export function getSession() {
-  const session = readJson(SESSION_KEY, null);
-  if (!session || !session.dataKey || session.expiresAt < Date.now()) {
-    localStorage.removeItem(SESSION_KEY);
-    return null;
-  }
-  return session;
+  const session = readJson(SESSION, null);
+  return session && session.expiresAt > Date.now() ? session : null;
 }
 
-export function logoutUser() {
-  localStorage.removeItem(SESSION_KEY);
+function startSession(user, dataKey) {
+  const session = { userId: user.id, name: user.name, email: user.email, dataKey, expiresAt: Date.now() + WEEK_MS };
+  writeJson(SESSION, session);
+  return { success: true, user: session };
 }
 
-// ─── public API (all async because Web Crypto is async) ───
+export const logoutUser = () => localStorage.removeItem(SESSION);
 
-// Profiles saved on this device, for the "Choose a profile" screen (no secrets included)
-export function listProfiles() {
-  return readUsers()
+export const listProfiles = () =>
+  readUsers()
     .map(({ id, name, email }) => ({ id, name, email }))
     .sort((a, b) => a.name.localeCompare(b.name));
+
+// ─── Sign up / log in ───
+async function makeCredentials(password) {
+  const salt = randomSalt();
+  const keySalt = randomSalt();
+  return { salt, keySalt, passwordHash: await pbkdf2(password, salt) };
 }
 
 export async function registerUser({ name, email, password }) {
-  if (findByEmail(email)) {
-    return { success: false, message: 'A profile with this email already exists. Log in instead.' };
-  }
-  const dataKey = generateDataKey();
+  if (findUser(email)) return { success: false, message: 'A profile with this email already exists.' };
   const user = {
-    id: `user_${Date.now()}_${randomBase64(4).replace(/[^a-z0-9]/gi, '')}`,
+    id: crypto.randomUUID(),
     name: name.trim(),
-    email: normalizeEmail(email),
-    createdAt: new Date().toISOString(),
-    ...(await createCredentials(password, dataKey))
+    email: email.trim().toLowerCase(),
+    ...(await makeCredentials(password))
   };
   saveUser(user);
-  return { success: true, user: startSession(user, dataKey) };
+  return startSession(user, await pbkdf2(password, user.keySalt));
+}
+
+const checkPassword = async (user, password) => (await pbkdf2(password, user.salt)) === user.passwordHash;
+
+// Seconds left before this email may try again (0 = not locked)
+export function getLockout(email) {
+  const until = readJson(LOCKOUT, {})[email.trim().toLowerCase()]?.until ?? 0;
+  return Math.max(0, Math.ceil((until - Date.now()) / 1000));
 }
 
 export async function loginUser(email, password) {
-  let user = findByEmail(email);
+  const key = email.trim().toLowerCase();
+  const wait = getLockout(key);
+  if (wait > 0) return { success: false, message: `Too many wrong passwords. Try again in ${wait} seconds.` };
+
+  const user = findUser(key);
   if (!user) return { success: false, message: 'No profile uses this email. Create one first.' };
 
-  const waitSeconds = getLockout(email);
-  if (waitSeconds) {
-    return { success: false, message: `Too many wrong passwords. Try again in ${waitSeconds} seconds.` };
-  }
-
-  const correct = 'password' in user ? user.password === password : await checkPassword(user, password);
-  if (!correct) {
-    const left = recordFailure(email);
+  const lockouts = readJson(LOCKOUT, {});
+  if (!(await checkPassword(user, password))) {
+    const fails = (lockouts[key]?.fails ?? 0) + 1;
+    // After 5 wrong passwords, block this email for 30 seconds
+    lockouts[key] = fails >= MAX_ATTEMPTS ? { fails: 0, until: Date.now() + 30000 } : { fails };
+    writeJson(LOCKOUT, lockouts);
+    const left = MAX_ATTEMPTS - fails;
     return {
       success: false,
       message:
-        left > 0
-          ? `Incorrect password. ${left} ${left === 1 ? 'attempt' : 'attempts'} left.`
-          : `Too many wrong passwords. Try again in ${LOCKOUT_MS / 1000} seconds.`
+        left > 0 ? `Incorrect password. ${left} attempts left.` : 'Too many wrong passwords. Try again in 30 seconds.'
     };
   }
+  delete lockouts[key];
+  writeJson(LOCKOUT, lockouts);
+  const dataKey = await pbkdf2(password, user.keySalt);
+  if (user.lockedDataKey) await upgradeOldProfile(user, dataKey);
+  return startSession(user, dataKey);
+}
 
-  clearFailures(email);
-  if ('password' in user) user = await upgradeLegacyUser(user);
-  return { success: true, user: startSession(user, await unlockDataKey(user, password)) };
+// Profiles made by the earlier version used a separate random key: re-encrypt their data once with the new key
+async function upgradeOldProfile(user, dataKey) {
+  const data = await loadProfileData(user.id, await decryptText(dataKey, user.lockedDataKey));
+  delete user.lockedDataKey;
+  saveUser(user);
+  if (data) writeJson(dataKeyFor(user.id), await encryptJson(dataKey, data));
 }
 
 export async function loginDemoUser() {
-  if (!findByEmail(DEMO_ACCOUNT.email)) return registerUser(DEMO_ACCOUNT);
+  if (!findUser(DEMO_ACCOUNT.email)) return registerUser(DEMO_ACCOUNT);
   return loginUser(DEMO_ACCOUNT.email, DEMO_ACCOUNT.password);
 }
 
 export function updateUserName(session, name) {
   const user = readUsers().find((u) => u.id === session.userId);
-  if (!user) return null;
   saveUser({ ...user, name: name.trim() });
   const updated = { ...session, name: name.trim() };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
+  writeJson(SESSION, updated);
   return updated;
 }
 
-export async function changePassword(userId, currentPassword, newPassword) {
+// New password → new salts and key, so the saved data is decrypted and encrypted again
+export async function changePassword(session, current, next) {
+  const user = readUsers().find((u) => u.id === session.userId);
+  if (!(await checkPassword(user, current))) return { success: false, message: 'Current password is incorrect.' };
+  const data = await loadProfileData(user.id, session.dataKey);
+  const updated = { ...user, ...(await makeCredentials(next)) };
+  saveUser(updated);
+  const result = startSession(updated, await pbkdf2(next, updated.keySalt));
+  if (data) await saveProfileData(user.id, result.user.dataKey, data);
+  return result;
+}
+
+export async function removeProfile(userId, password) {
   const user = readUsers().find((u) => u.id === userId);
-  if (!user) return { success: false, message: 'Profile not found. Log in again.' };
-  if (!(await checkPassword(user, currentPassword))) {
-    return { success: false, message: 'Current password is incorrect.' };
+  if (!user || !(await checkPassword(user, password))) {
+    return { success: false, message: 'Incorrect password. The profile was not removed.' };
   }
-  // Unlock the data key with the old password, lock it again with the new one
-  const dataKey = await unlockDataKey(user, currentPassword);
-  saveUser({ ...user, ...(await createCredentials(newPassword, dataKey)) });
+  writeJson(
+    USERS,
+    readUsers().filter((u) => u.id !== userId)
+  );
+  localStorage.removeItem(dataKeyFor(userId));
+  if (getSession()?.userId === userId) logoutUser();
   return { success: true };
 }
 
-// Delete a profile and its data from this device (needs that profile's password)
-export async function removeProfile(userId, password) {
-  const user = readUsers().find((u) => u.id === userId);
-  if (!user) return { success: false, message: 'Profile not found.' };
-  const correct = 'password' in user ? user.password === password : await checkPassword(user, password);
-  if (!correct) return { success: false, message: 'Incorrect password. The profile was not removed.' };
+// ─── Encrypted profile data (platforms, goals, practice log) ───
+export async function loadProfileData(userId, dataKey) {
+  const stored = readJson(dataKeyFor(userId), null);
+  if (!stored) return null;
+  try {
+    return await decryptJson(dataKey, stored);
+  } catch {
+    return null; // wrong key or damaged data: start fresh instead of crashing
+  }
+}
 
-  writeUsers(readUsers().filter((u) => u.id !== userId));
-  localStorage.removeItem(`${DATA_PREFIX}${userId}`);
-  clearFailures(user.email);
-  if (getSession()?.userId === userId) logoutUser();
-  return { success: true };
+export async function saveProfileData(userId, dataKey, data) {
+  const encrypted = await encryptJson(dataKey, data);
+  // Skip if the user logged out or changed password while we were encrypting
+  if (getSession()?.dataKey === dataKey) writeJson(dataKeyFor(userId), encrypted);
 }

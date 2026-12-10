@@ -1,16 +1,15 @@
 import React from 'react';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import { useUI } from '../hooks/useUI';
+import { CheckCircle2 } from 'lucide-react';
+import { useUI } from '../context/contexts';
 
+// Short success message at the bottom of the screen (see showToast in UIContext)
 export default function Toast() {
   const { toast } = useUI();
   if (!toast) return null;
-
-  const isError = toast.type === 'error';
   return (
-    <div className={`toast${isError ? ' toast-error' : ''}`} role="status" aria-live="polite">
-      {isError ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
-      <span>{toast.message}</span>
+    <div className="toast" role="status">
+      <CheckCircle2 size={18} aria-hidden="true" />
+      {toast}
     </div>
   );
 }

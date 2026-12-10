@@ -1,6 +1,8 @@
-import { createContext } from 'react';
+import { createContext, useContext } from 'react';
 
-// Context objects live in their own module so provider files export only components
-// (keeps React Fast Refresh working) and hooks can import them without cycles.
+// Context objects + the hooks that read them. Providers live in AuthContext.jsx and UIContext.jsx.
 export const AuthContext = createContext(null);
 export const UIContext = createContext(null);
+
+export const useAuth = () => useContext(AuthContext); // { user, login, logout, ... }
+export const useUI = () => useContext(UIContext); // { theme, setTheme, showToast, ... }
