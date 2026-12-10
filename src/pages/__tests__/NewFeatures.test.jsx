@@ -19,7 +19,7 @@ describe('ContestsPage', () => {
   });
 
   it('shows an error with Retry, then the contests', async () => {
-    seedUser();
+    await seedUser();
     fetchUpcomingContests.mockImplementationOnce(async () => {
       throw new Error('Could not reach the server.');
     });
@@ -39,7 +39,7 @@ describe('ContestsPage', () => {
 
 describe('PracticeLogPage', () => {
   it('validates, adds, edits and deletes an entry', async () => {
-    seedUser();
+    await seedUser();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderWithProviders(<AppRoutes />, { route: '/practice-log' });
 
@@ -68,7 +68,7 @@ describe('PracticeLogPage', () => {
 
 describe('ComparePage', () => {
   it('asks for two different usernames', async () => {
-    seedUser();
+    await seedUser();
     renderWithProviders(<AppRoutes />, { route: '/compare' });
 
     await userEvent.type(await screen.findByLabelText('Your username', {}, WAIT), 'tourist');
@@ -80,7 +80,7 @@ describe('ComparePage', () => {
 
 describe('RecommendPage', () => {
   it('suggests connecting Codeforces when it is missing', async () => {
-    seedUser();
+    await seedUser();
     renderWithProviders(<AppRoutes />, { route: '/recommend' });
     expect(await screen.findByText('Connect Codeforces for personal suggestions', {}, WAIT)).toBeInTheDocument();
     expect(await screen.findByText('No problems match')).toBeInTheDocument();

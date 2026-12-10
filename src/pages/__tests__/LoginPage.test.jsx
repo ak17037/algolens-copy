@@ -18,16 +18,42 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Email')).toHaveFocus();
   });
 
-  it('shows a message for a wrong password', async () => {
-    registerUser({ name: 'Asha', email: 'asha@test.dev', password: 'secret123' });
+  it('lists saved profiles and logs in with just the password', async () => {
+    await registerUser({ name: 'Asha Rao', email: 'asha@test.dev', password: 'secret123' });
     logoutUser();
     renderWithProviders(<AppRoutes />, { route: '/login' });
 
-    await userEvent.type(await screen.findByLabelText('Email'), 'asha@test.dev');
+    expect(await screen.findByRole('heading', { name: 'Choose a profile' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Asha Rao/ }));
+    expect(screen.getByRole('heading', { name: 'Welcome back, Asha' })).toBeInTheDocument();
+
     await userEvent.type(screen.getByLabelText('Password'), 'wrongpass1');
     await userEvent.click(await submitButton('Log in'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect password');
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Incorrect password');
+    await userEvent.clear(screen.getByLabelText('Password'));
+    await userEvent.type(screen.getByLabelText('Password'), 'secret123');
+    await userEvent.click(await submitButton('Log in'));
+    expect(await screen.findByRole('heading', { name: 'Hi, Asha' }, { timeout: 5000 })).toBeInTheDocument();
+  });
+
+  it('removes a profile from the chooser after checking its password', async () => {
+    await registerUser({ name: 'Asha Rao', email: 'asha@test.dev', password: 'secret123' });
+    await registerUser({ name: 'Ravi', email: 'ravi@test.dev', password: 'secret123' });
+    logoutUser();
+    renderWithProviders(<AppRoutes />, { route: '/login' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Ravi from this device' }));
+    await userEvent.type(screen.getByLabelText('Password for Ravi'), 'nope1234');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove profile' }));
+    expect(await screen.findByText(/Incorrect password/)).toBeInTheDocument();
+
+    await userEvent.clear(screen.getByLabelText('Password for Ravi'));
+    await userEvent.type(screen.getByLabelText('Password for Ravi'), 'secret123');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove profile' }));
+    expect(await screen.findByText('Ravi was removed from this device')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Ravi/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Asha Rao/ })).toBeInTheDocument();
   });
 
   it('registers a new account and opens the dashboard', async () => {
@@ -37,14 +63,14 @@ describe('LoginPage', () => {
     await userEvent.type(screen.getByLabelText('Email'), 'asha@test.dev');
     await userEvent.type(screen.getByLabelText('Password'), 'secret123');
     await userEvent.type(screen.getByLabelText('Confirm password'), 'secret123');
-    await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create profile' }));
 
-    expect(await screen.findByRole('heading', { name: 'Hi, Asha' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Hi, Asha' }, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('logs in with the demo account', async () => {
     renderWithProviders(<AppRoutes />, { route: '/login' });
     await userEvent.click(await screen.findByRole('button', { name: 'Use the demo account' }));
-    expect(await screen.findByRole('heading', { name: 'Hi, Demo' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Hi, Demo' }, { timeout: 5000 })).toBeInTheDocument();
   });
 });

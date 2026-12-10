@@ -13,7 +13,7 @@ const codeforcesCard = async () => (await screen.findByRole('heading', { name: '
 
 describe('PlatformsPage', () => {
   it('validates the username before fetching', async () => {
-    seedUser();
+    await seedUser();
     renderWithProviders(<AppRoutes />, { route: '/platforms' });
     const card = await codeforcesCard();
 
@@ -23,7 +23,7 @@ describe('PlatformsPage', () => {
   });
 
   it('shows the API error and retries', async () => {
-    seedUser();
+    await seedUser();
     fetchPlatformData.mockImplementationOnce(async () => {
       throw new Error('Codeforces is rate limiting requests.');
     });

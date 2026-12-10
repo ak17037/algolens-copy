@@ -8,7 +8,7 @@ import { loginUser } from '../../services/auth';
 
 describe('GoalsPage', () => {
   it('rejects invalid input and saves a valid goal', async () => {
-    seedUser();
+    await seedUser();
     const { store } = renderWithProviders(<AppRoutes />, { route: '/goals' });
 
     const target = await screen.findByLabelText('Target problems solved');
@@ -24,7 +24,7 @@ describe('GoalsPage', () => {
 
 describe('SettingsPage', () => {
   it('changes the password', async () => {
-    seedUser('secret123');
+    await seedUser('secret123');
     renderWithProviders(<AppRoutes />, { route: '/settings/security' });
 
     await userEvent.type(await screen.findByLabelText('Current password'), 'wrongpass1');
@@ -36,11 +36,12 @@ describe('SettingsPage', () => {
     await userEvent.clear(screen.getByLabelText('Current password'));
     await userEvent.type(screen.getByLabelText('Current password'), 'secret123');
     await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
-    expect(loginUser('test@algolens.dev', 'newpass123').success).toBe(true);
+    expect(await screen.findByText('Password changed')).toBeInTheDocument();
+    expect((await loginUser('test@algolens.dev', 'newpass123')).success).toBe(true);
   });
 
   it('updates the display name', async () => {
-    seedUser();
+    await seedUser();
     renderWithProviders(<AppRoutes />, { route: '/settings/profile' });
     const name = await screen.findByLabelText('Name');
     await userEvent.clear(name);

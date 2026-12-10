@@ -22,9 +22,9 @@ export function renderWithProviders(ui, { route = '/', preloadedState } = {}) {
   return { store, ...result };
 }
 
-// Create an account and log it in (writes the session to localStorage)
-export function seedUser(password = 'secret123') {
-  return registerUser({ name: 'Test User', email: 'test@algolens.dev', password }).user;
+// Create a profile and log it in (writes the session to localStorage)
+export async function seedUser(password = 'secret123') {
+  return (await registerUser({ name: 'Test User', email: 'test@algolens.dev', password })).user;
 }
 
 // Build a platforms state with one connected account
