@@ -43,8 +43,8 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const { series } = useChartTheme();
 
-  const handleDemo = () => {
-    loginDemo();
+  const handleDemo = async () => {
+    await loginDemo();
     navigate('/dashboard');
   };
 

@@ -11,6 +11,7 @@ export default function SecuritySettings() {
   const { showToast } = useUI();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -18,13 +19,15 @@ export default function SecuritySettings() {
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const validationErrors = validatePasswordChange(form);
     setErrors(validationErrors);
     if (hasErrors(validationErrors)) return;
 
-    const result = changePassword(form.current, form.next);
+    setBusy(true);
+    const result = await changePassword(form.current, form.next);
+    setBusy(false);
     if (!result.success) {
       setErrors({ current: result.message });
       return;
@@ -64,8 +67,8 @@ export default function SecuritySettings() {
         error={errors.confirm}
       />
       <div className="form-actions">
-        <button type="submit" className="btn btn-primary">
-          Change password
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          {busy ? 'Checking…' : 'Change password'}
         </button>
       </div>
     </form>

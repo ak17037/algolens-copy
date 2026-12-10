@@ -32,6 +32,13 @@ export default function MainLayout() {
   const handleLogout = useCallback(() => {
     dispatch(userDataCleared());
     logout();
+    navigate('/');
+  }, [dispatch, logout, navigate]);
+
+  // Log out and open the "Choose a profile" screen
+  const handleSwitchProfile = useCallback(() => {
+    dispatch(userDataCleared());
+    logout();
     navigate('/login');
   }, [dispatch, logout, navigate]);
 
@@ -51,7 +58,13 @@ export default function MainLayout() {
 
   return (
     <div className="app-shell">
-      <Sidebar connectedCount={connectedCount} isOpen={mobileNavOpen} onClose={closeMenu} onLogout={handleLogout} />
+      <Sidebar
+        connectedCount={connectedCount}
+        isOpen={mobileNavOpen}
+        onClose={closeMenu}
+        onLogout={handleLogout}
+        onSwitchProfile={handleSwitchProfile}
+      />
       {mobileNavOpen && <div className="backdrop" onClick={closeMenu} aria-hidden="true" />}
 
       <div className="app-content">

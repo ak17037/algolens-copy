@@ -1,23 +1,36 @@
-// Each user's platforms and goals are saved in localStorage under their own key.
+// Each profile's data (platforms, goals, practice log) is saved encrypted under its own key.
+// Stored shape: { v: 1, iv, data } — unreadable without the profile's data key.
+import { decryptJson, encryptJson } from '../services/crypto';
+import { getSession } from '../services/auth';
+
 const keyFor = (userId) => `algolens_data_${userId}`;
 
-export function loadUserData(userId) {
+export async function loadUserData(userId, dataKey) {
+  let stored;
   try {
-    const raw = localStorage.getItem(keyFor(userId));
-    return raw ? JSON.parse(raw) : null;
+    stored = JSON.parse(localStorage.getItem(keyFor(userId)));
   } catch {
     return null; // corrupted JSON: start fresh
   }
-}
+  if (!stored) return null;
 
-export function saveUserData(userId, data) {
+  // Data saved by the older version was plain JSON: use it as-is, it is encrypted on the next save
+  if (stored.v !== 1) return stored;
+
   try {
-    localStorage.setItem(keyFor(userId), JSON.stringify(data));
+    return await decryptJson(dataKey, stored);
   } catch {
-    // storage full or blocked: data stays in memory for this session
+    return null; // wrong key or tampered data: start fresh rather than crash
   }
 }
 
-export function deleteUserData(userId) {
-  localStorage.removeItem(keyFor(userId));
+export async function saveUserData(userId, dataKey, data) {
+  try {
+    const encrypted = await encryptJson(dataKey, data);
+    // Skip if the profile logged out (or was deleted) while encrypting
+    if (getSession()?.userId !== userId) return;
+    localStorage.setItem(keyFor(userId), JSON.stringify({ v: 1, ...encrypted }));
+  } catch {
+    // storage full or blocked: data stays in memory for this session
+  }
 }

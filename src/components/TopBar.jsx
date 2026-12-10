@@ -2,15 +2,7 @@ import React, { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
-
-function getInitials(name = '') {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('');
-}
+import { getInitials } from '../utils/format';
 
 // Sticky header: menu button (phones), current page, theme toggle and user pill
 function TopBar({ page, user, isMenuOpen, onOpenMenu }) {

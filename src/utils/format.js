@@ -22,3 +22,13 @@ export function formatRelative(time, now = Date.now()) {
 export function capitalize(text) {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
 }
+
+// "Asha Rao" → "AR"
+export function getInitials(name = '') {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+}

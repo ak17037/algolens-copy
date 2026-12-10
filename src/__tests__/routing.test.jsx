@@ -11,20 +11,20 @@ describe('routing', () => {
   });
 
   it('opens the profile tab for /settings', async () => {
-    seedUser();
+    await seedUser();
     renderWithProviders(<AppRoutes />, { route: '/settings' });
     expect(await screen.findByRole('link', { name: 'Profile' })).toHaveClass('active');
   });
 
   it('reads the platform id from the URL', async () => {
-    seedUser();
+    await seedUser();
     renderWithProviders(<AppRoutes />, { route: '/platforms/leetcode' });
     // this page pulls in the chart library, so its lazy chunk can take a moment to load
     expect(await screen.findByText("LeetCode isn't connected", {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('handles an unknown platform id', async () => {
-    seedUser();
+    await seedUser();
     renderWithProviders(<AppRoutes />, { route: '/platforms/topcoder' });
     expect(await screen.findByRole('heading', { name: 'Platform not found' }, { timeout: 5000 })).toBeInTheDocument();
   });

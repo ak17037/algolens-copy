@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from './useAuth';
 import { loadUserData, saveUserData } from '../store/persistence';
@@ -8,10 +8,10 @@ import { selectGoals } from '../store/goalsSlice';
 import { selectLogEntries } from '../store/practiceLogSlice';
 
 /**
- * Connects Redux to localStorage for the logged-in user:
- * 1. after login, load that user's saved platforms, goals and practice log into Redux
- * 2. whenever they change, save them again
- * Returns true once the user's data is loaded.
+ * Connects Redux to (encrypted) localStorage for the logged-in profile:
+ * 1. after login, decrypt that profile's saved platforms, goals and practice log into Redux
+ * 2. whenever they change, encrypt and save them again
+ * Returns true once the profile's data is loaded.
  */
 export default function usePersistUserData() {
   const { user } = useAuth();
@@ -22,17 +22,28 @@ export default function usePersistUserData() {
   const practiceLog = useSelector(selectLogEntries);
 
   const userId = user?.userId ?? null;
+  const dataKey = user?.dataKey ?? null;
   const isLoaded = userId !== null && ownerId === userId;
 
-  useEffect(() => {
-    if (userId && ownerId !== userId) {
-      dispatch(userDataLoaded({ userId, data: loadUserData(userId) }));
-    }
-  }, [userId, ownerId, dispatch]);
+  // Encryption is async: chain the saves so an older save can never finish after a newer one
+  const saveQueue = useRef(Promise.resolve());
 
   useEffect(() => {
-    if (isLoaded) saveUserData(userId, { accounts, goals, practiceLog });
-  }, [isLoaded, userId, accounts, goals, practiceLog]);
+    if (!userId || ownerId === userId) return undefined;
+    let cancelled = false;
+    loadUserData(userId, dataKey).then((data) => {
+      if (!cancelled) dispatch(userDataLoaded({ userId, data }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, dataKey, ownerId, dispatch]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    const snapshot = { accounts, goals, practiceLog };
+    saveQueue.current = saveQueue.current.then(() => saveUserData(userId, dataKey, snapshot));
+  }, [isLoaded, userId, dataKey, accounts, goals, practiceLog]);
 
   return isLoaded;
 }
