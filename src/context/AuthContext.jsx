@@ -1,98 +1,40 @@
-import React, { createContext, useContext, useState } from 'react';
-import { isLoggedIn, getSession, loginUser, registerUser, logoutUser } from '../data/authUtils';
+import React, { useCallback, useMemo, useState } from 'react';
+import { AuthContext } from './contexts';
+import * as auth from '../services/auth';
 
-const AuthContext = createContext(null);
-
+// Holds the logged-in user. Pages read it with the useAuth() hook.
 export function AuthProvider({ children }) {
-  const [currentUser, setCurrentUser] = useState(() => getSession());
-  const [authenticated, setAuthenticated] = useState(() => isLoggedIn());
-  const [authLoading, setAuthLoading] = useState(false);
+  const [user, setUser] = useState(() => auth.getSession());
 
-  // Normal login
-  const login = async (email, password) => {
-    setAuthLoading(true);
-    try {
-      const result = loginUser(email, password);
-      if (result.success) {
-        setCurrentUser(result.user);
-        setAuthenticated(true);
-      }
-      return result;
-    } finally {
-      setAuthLoading(false);
-    }
-  };
+  // Each action calls the auth service and, on success, stores the new session in state
+  const withSession = useCallback((result) => {
+    if (result.success) setUser(result.user);
+    return result;
+  }, []);
 
-  // Demo 1-click login
-  const loginDemo = async () => {
-    setAuthLoading(true);
-    try {
-      const demoEmail = 'alex.chen@algolens.dev';
-      let result = loginUser(demoEmail, 'password123');
+  const login = useCallback((email, password) => withSession(auth.loginUser(email, password)), [withSession]);
+  const loginDemo = useCallback(() => withSession(auth.loginDemoUser()), [withSession]);
+  const register = useCallback((details) => withSession(auth.registerUser(details)), [withSession]);
 
-      if (!result.success) {
-        registerUser({
-          name: 'Alex Chen',
-          email: demoEmail,
-          password: 'password123'
-        });
-        result = loginUser(demoEmail, 'password123');
-      }
+  const logout = useCallback(() => {
+    auth.logoutUser();
+    setUser(null);
+  }, []);
 
-      if (result.success) {
-        setCurrentUser(result.user);
-        setAuthenticated(true);
-      }
-      return result;
-    } finally {
-      setAuthLoading(false);
-    }
-  };
+  const updateName = useCallback(
+    (name) => {
+      const session = auth.updateUserName(user.userId, name);
+      if (session) setUser(session);
+    },
+    [user]
+  );
 
-  // Register
-  const register = async ({ name, email, password }) => {
-    setAuthLoading(true);
-    try {
-      const regResult = registerUser({ name, email, password });
-      if (!regResult.success) {
-        return regResult;
-      }
-      // Auto-login upon registration
-      const logResult = loginUser(email, password);
-      if (logResult.success) {
-        setCurrentUser(logResult.user);
-        setAuthenticated(true);
-      }
-      return logResult;
-    } finally {
-      setAuthLoading(false);
-    }
-  };
+  const changePassword = useCallback((current, next) => auth.changePassword(user.userId, current, next), [user]);
 
-  // Logout
-  const logout = () => {
-    logoutUser();
-    setCurrentUser(null);
-    setAuthenticated(false);
-  };
-
-  const value = {
-    user: currentUser,
-    isAuthenticated: authenticated,
-    authLoading,
-    login,
-    loginDemo,
-    register,
-    logout
-  };
+  const value = useMemo(
+    () => ({ user, isAuthenticated: Boolean(user), login, loginDemo, register, logout, updateName, changePassword }),
+    [user, login, loginDemo, register, logout, updateName, changePassword]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 }

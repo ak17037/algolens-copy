@@ -1,41 +1,51 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { UIContext } from './contexts';
+import useMediaQuery from '../hooks/useMediaQuery';
 
-const UIContext = createContext(null);
+const THEME_KEY = 'algolens_theme';
 
-export function UIProvider({ children }) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [toast, setToast] = useState(null); // { message, type: 'success' | 'error' | 'info' }
-  const [theme, setTheme] = useState('light');
-
-  const showToast = (message, type = 'success', duration = 3600) => {
-    setToast({ message, type });
-    setTimeout(() => {
-      setToast((current) => (current?.message === message ? null : current));
-    }, duration);
-  };
-
-  const hideToast = () => setToast(null);
-
-  const toggleSidebar = () => setSidebarCollapsed((prev) => !prev);
-
-  const value = {
-    sidebarCollapsed,
-    setSidebarCollapsed,
-    toggleSidebar,
-    toast,
-    showToast,
-    hideToast,
-    theme,
-    setTheme
-  };
-
-  return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
+function readSavedTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) ?? 'light';
+  } catch {
+    return 'light';
+  }
 }
 
-export function useUI() {
-  const context = useContext(UIContext);
-  if (!context) {
-    throw new Error('useUI must be used within a UIProvider');
-  }
-  return context;
+// Interface state shared across the app: theme, mobile menu, toast messages
+export function UIProvider({ children }) {
+  const [theme, setThemeState] = useState(readSavedTheme); // 'light' | 'dark' | 'system'
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [toast, setToast] = useState(null); // { message, type }
+  const toastTimer = useRef(null);
+
+  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
+  const resolvedTheme = theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme;
+
+  // Apply the theme to <html data-theme="..."> so the CSS variables switch
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedTheme;
+  }, [resolvedTheme]);
+
+  const setTheme = useCallback((next) => {
+    setThemeState(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // ignore: theme just won't be remembered
+    }
+  }, []);
+
+  const showToast = useCallback((message, type = 'success') => {
+    clearTimeout(toastTimer.current);
+    setToast({ message, type });
+    toastTimer.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  const value = useMemo(
+    () => ({ theme, resolvedTheme, setTheme, mobileNavOpen, setMobileNavOpen, toast, showToast }),
+    [theme, resolvedTheme, setTheme, mobileNavOpen, toast, showToast]
+  );
+
+  return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
 }
