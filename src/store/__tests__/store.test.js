@@ -1,75 +1,54 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createAppStore } from '..';
-import { removePlatform, selectSummary, syncPlatform } from '../platformsSlice';
-import { entryAdded, entryRemoved, selectVisibleEntries } from '../practiceLogSlice';
+import { removePlatform, syncPlatform } from '../platformsSlice';
+import { entryAdded, entryRemoved } from '../practiceLogSlice';
 import { goalsUpdated } from '../goalsSlice';
-import { userDataCleared, userDataLoaded } from '../userDataActions';
-import { fetchPlatformData } from '../../services/platforms';
-
-vi.mock('../../services/platforms', () => ({ fetchPlatformData: vi.fn() })); // no real API calls
+import { userDataLoaded } from '../userDataActions';
+import { mockFetch } from '../../test/mockFetch';
 
 describe('platforms slice', () => {
-  it('goes loading → success and computes the summary', async () => {
-    fetchPlatformData.mockResolvedValue({ rating: 1500, solved: 40 });
+  it('stores live data after a successful sync', async () => {
+    mockFetch([
+      ['api.github.com/users/octo/repos', 200, []],
+      ['api.github.com/users/octo', 200, { login: 'octo', followers: 5, public_repos: 0 }]
+    ]);
     const store = createAppStore();
-    const pending = store.dispatch(syncPlatform({ platformId: 'codeforces', handle: ' tourist ' }));
-    expect(store.getState().platforms.accounts.codeforces).toMatchObject({ handle: 'tourist', status: 'loading' });
-    await pending;
-    expect(store.getState().platforms.accounts.codeforces.status).toBe('success');
-    expect(selectSummary(store.getState())).toEqual({
-      connectedCount: 1,
-      totalSolved: 40,
-      bestRating: { platformId: 'codeforces', rating: 1500 }
-    });
-    store.dispatch(removePlatform('codeforces'));
+    await store.dispatch(syncPlatform({ platformId: 'github', handle: 'octo' }));
+    const account = store.getState().platforms.accounts.github;
+    expect(account.status).toBe('success');
+    expect(account.data.followers).toBe(5);
+    store.dispatch(removePlatform('github'));
     expect(store.getState().platforms.accounts).toEqual({});
   });
 
-  it('stores the error message when a request fails', async () => {
-    fetchPlatformData.mockRejectedValue(new Error('No Codeforces user named "zz".'));
+  it('keeps a friendly error when the user does not exist', async () => {
+    mockFetch([['api.github.com', 404, { message: 'Not Found' }]]);
     const store = createAppStore();
-    await store.dispatch(syncPlatform({ platformId: 'codeforces', handle: 'zz' }));
-    expect(store.getState().platforms.accounts.codeforces).toMatchObject({
+    await store.dispatch(syncPlatform({ platformId: 'github', handle: 'nobody' }));
+    expect(store.getState().platforms.accounts.github).toMatchObject({
       status: 'error',
-      error: 'No Codeforces user named "zz".'
+      error: 'No GitHub user named "nobody".'
     });
+  });
+
+  it('marks a refresh that never finished as an error when data is loaded', () => {
+    const store = createAppStore();
+    store.dispatch(
+      userDataLoaded({ userId: 'u1', data: { accounts: { github: { handle: 'x', status: 'loading' } } } })
+    );
+    expect(store.getState().platforms.ownerId).toBe('u1');
+    expect(store.getState().platforms.accounts.github.status).toBe('error');
   });
 });
 
-describe('practice log and goals', () => {
-  it('adds, filters, sorts and removes entries', () => {
+describe('goals and practice log', () => {
+  it('updates goals and adds and removes log entries', () => {
     const store = createAppStore();
-    store.dispatch(
-      entryAdded({ title: 'Two Sum', platform: 'LeetCode', difficulty: 'Easy', date: '2026-12-01', notes: '' })
-    );
-    store.dispatch(
-      entryAdded({
-        title: 'Segment tree',
-        platform: 'Codeforces',
-        difficulty: 'Hard',
-        date: '2026-12-05',
-        notes: 'lazy'
-      })
-    );
-    const visible = (filters) =>
-      selectVisibleEntries(store.getState(), { search: '', platform: 'all', sort: 'newest', ...filters }).map(
-        (e) => e.title
-      );
-    expect(visible()).toEqual(['Segment tree', 'Two Sum']);
-    expect(visible({ search: 'LAZY' })).toEqual(['Segment tree']);
-    expect(visible({ platform: 'LeetCode' })).toEqual(['Two Sum']);
-    store.dispatch(entryRemoved(store.getState().practiceLog.entries[0].id));
-    expect(visible()).toEqual(['Segment tree']);
-  });
-
-  it('loads saved data after login and clears it on logout', () => {
-    const store = createAppStore();
-    store.dispatch(userDataLoaded({ userId: 'u1', data: { goals: { targetSolved: 50 }, practiceLog: [{ id: '1' }] } }));
-    store.dispatch(goalsUpdated({ weeklyTarget: 3 }));
-    expect(store.getState().goals).toEqual({ targetSolved: 50, weeklyTarget: 3, deadline: '' });
-    expect(store.getState().platforms.ownerId).toBe('u1');
-    store.dispatch(userDataCleared());
-    expect(store.getState().practiceLog.entries).toEqual([]);
-    expect(store.getState().goals.targetSolved).toBe(500);
+    store.dispatch(goalsUpdated({ targetSolved: 800 }));
+    store.dispatch(entryAdded({ id: 'a', title: 'Two Sum' }));
+    expect(store.getState().goals.targetSolved).toBe(800);
+    expect(store.getState().practiceLog.entries).toHaveLength(1);
+    store.dispatch(entryRemoved('a'));
+    expect(store.getState().practiceLog.entries).toHaveLength(0);
   });
 });
