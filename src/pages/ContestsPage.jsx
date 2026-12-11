@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarClock, ExternalLink, RefreshCw } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Loader, StatusMessage } from '../components/StatusMessage';
-import useAsync from '../hooks/useAsync';
+import useFetch from '../hooks/useFetch';
 import { fetchUpcomingContests } from '../services/platforms';
 import { CONTEST_TYPES, filterContests } from '../utils/stats';
 import { formatCountdown, formatDuration } from '../utils/format';
@@ -16,7 +16,7 @@ const dateFormat = new Intl.DateTimeFormat('en-IN', {
 });
 
 export default function ContestsPage() {
-  const { status, data, error, reload } = useAsync(fetchUpcomingContests);
+  const { status, data, error, reload } = useFetch(fetchUpcomingContests);
   const [type, setType] = useState('all');
   const [now, setNow] = useState(Date.now);
 

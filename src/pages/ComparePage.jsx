@@ -5,7 +5,7 @@ import { PageHeader } from '../components/PageHeader';
 import { Loader, StatusMessage } from '../components/StatusMessage';
 import FormField from '../components/FormField';
 import { BarChartView, ChartCard, RatingChart } from '../components/Charts';
-import useAsync from '../hooks/useAsync';
+import useFetch from '../hooks/useFetch';
 import useForm from '../hooks/useForm';
 import { fetchCodeforces, fetchLeetCode } from '../services/platforms';
 import { validateCompare } from '../utils/validation';
@@ -54,7 +54,7 @@ export default function ComparePage() {
     if (!you || !friend) return null;
     return [await site.fetch(you), await site.fetch(friend)];
   }, [site, you, friend]);
-  const { status, data, error, reload } = useAsync(loadBoth);
+  const { status, data, error, reload } = useFetch(loadBoth);
 
   const switchSite = (id) => {
     setParams({ site: id });

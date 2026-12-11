@@ -1,12 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Figures, PageHeader } from '../components/PageHeader';
 import FormField from '../components/FormField';
 import { useUI } from '../context/contexts';
 import useForm from '../hooks/useForm';
 import { goalsUpdated } from '../store/goalsSlice';
-import { selectSummary } from '../store/platformsSlice';
-import { calculateGoalProgress } from '../utils/stats';
+import { calculateGoalProgress, getSummary } from '../utils/stats';
 import { validateGoals } from '../utils/validation';
 import { formatNumber } from '../utils/format';
 
@@ -14,7 +13,8 @@ export default function GoalsPage() {
   const dispatch = useDispatch();
   const { showToast } = useUI();
   const goals = useSelector((state) => state.goals);
-  const { totalSolved } = useSelector(selectSummary);
+  const accounts = useSelector((state) => state.platforms.accounts);
+  const { totalSolved } = useMemo(() => getSummary(accounts), [accounts]);
   // The form edits a local copy; Redux is only updated when the form is valid
   const { form, field, validate } = useForm({
     targetSolved: String(goals.targetSolved),

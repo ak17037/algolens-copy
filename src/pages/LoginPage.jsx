@@ -47,6 +47,7 @@ export default function LoginPage() {
   const choose = (profile) => {
     setSelected(profile);
     setForm({ ...EMPTY, email: profile.email });
+    setErrors({});
     setMessage('');
   };
 
@@ -64,24 +65,37 @@ export default function LoginPage() {
     setMessage('');
     if (!validate(isRegister ? validateRegister : validateLogin)) return;
     setBusy(true);
-    const result = isRegister ? await register(form) : await login(form.email, form.password);
-    setBusy(false);
-    if (result.success) return navigate(destination, { replace: true });
-    setMessage(result.message);
-    passwordRef.current?.focus();
+    try {
+      const result = isRegister ? await register(form) : await login(form.email, form.password);
+      if (result.success) return navigate(destination, { replace: true });
+      setMessage(result.message);
+      passwordRef.current?.focus();
+    } catch (err) {
+      setMessage(err?.message || 'Could not check your password. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleDemo = async () => {
+    setMessage('');
     setBusy(true);
-    await loginDemo();
-    navigate(destination, { replace: true });
+    try {
+      const result = await loginDemo();
+      if (result?.success) return navigate(destination, { replace: true });
+      setMessage(result?.message || 'Could not open the demo account.');
+    } catch (err) {
+      setMessage(err?.message || 'Could not open the demo account.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const titles = {
     choose: ['Choose a profile', 'Profiles saved in this browser. Pick yours to log in.'],
     profile: [`Welcome back, ${selected?.name.split(' ')[0]}`, 'Enter your password to continue.'],
     email: ['Welcome back', 'Log in with your email and password.'],
-    register: ['Create a profile', 'Your platforms, goals and practice log are encrypted in this browser.']
+    register: ['Create a profile', 'Your platforms, goals and practice log are saved in this browser.']
   };
 
   return (
@@ -131,14 +145,12 @@ export default function LoginPage() {
           )}
 
           {view === 'choose' ? (
-            <>
-              <ProfileChooser
-                profiles={profiles}
-                onSelect={choose}
-                onAdd={() => goTo('register')}
-                onRemove={handleRemove}
-              />
-            </>
+            <ProfileChooser
+              profiles={profiles}
+              onSelect={choose}
+              onAdd={() => goTo('register')}
+              onRemove={handleRemove}
+            />
           ) : (
             <form
               className="form-grid"
@@ -178,8 +190,8 @@ export default function LoginPage() {
             <Zap size={15} /> Use the demo account
           </button>
           <p className="field-hint">
-            <Lock size={12} className="inline" /> Profiles stay in this browser. Passwords are hashed and your data is
-            encrypted.
+            <Lock size={12} className="inline" /> Profiles stay in this browser. Passwords are saved only as a SHA-256
+            hash.
           </p>
         </main>
       </div>

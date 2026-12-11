@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BarChart3, Link2, Sparkles, Target, Trophy, Zap } from 'lucide-react';
 import Brand from '../components/Brand';
@@ -32,10 +32,18 @@ const FEATURES = [
 export default function LandingPage() {
   const { isAuthenticated, loginDemo } = useAuth();
   const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
 
   const handleDemo = async () => {
-    await loginDemo();
-    navigate('/dashboard');
+    setBusy(true);
+    try {
+      const result = await loginDemo();
+      navigate(result?.success ? '/dashboard' : '/login');
+    } catch {
+      navigate('/login');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -65,8 +73,8 @@ export default function LandingPage() {
             can see your ratings and solved problems without opening five tabs.
           </p>
           <div className="hero-actions">
-            <button type="button" className="btn btn-primary" onClick={handleDemo}>
-              <Zap size={15} /> Try the demo account
+            <button type="button" className="btn btn-primary" onClick={handleDemo} disabled={busy}>
+              <Zap size={15} /> {busy ? 'Opening demo…' : 'Try the demo account'}
             </button>
             <Link to="/login?mode=register" className="btn">
               Create a profile

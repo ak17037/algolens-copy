@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { PageHeader } from '../components/PageHeader';
 import { Loader, StatusMessage } from '../components/StatusMessage';
 import FormField, { SelectField } from '../components/FormField';
-import useAsync from '../hooks/useAsync';
+import useFetch from '../hooks/useFetch';
 import useForm from '../hooks/useForm';
 import { fetchProblemset } from '../services/platforms';
 import { getFocusTopics, getTargetRange, recommendProblems } from '../utils/stats';
@@ -13,7 +13,7 @@ import { formatNumber } from '../utils/format';
 
 export default function RecommendPage() {
   const profile = useSelector((state) => state.platforms.accounts.codeforces?.data);
-  const { status, data: problems, error, reload } = useAsync(fetchProblemset);
+  const { status, data: problems, error, reload } = useFetch(fetchProblemset);
   const defaults = getTargetRange(profile?.rating);
   const { form, setForm, field, validate } = useForm({
     min: String(defaults.min),

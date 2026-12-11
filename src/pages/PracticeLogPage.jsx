@@ -6,8 +6,8 @@ import { StatusMessage } from '../components/StatusMessage';
 import FormField, { SelectField } from '../components/FormField';
 import { useUI } from '../context/contexts';
 import useForm from '../hooks/useForm';
-import { entryAdded, entryRemoved, selectVisibleEntries } from '../store/practiceLogSlice';
-import { dateKey } from '../utils/stats';
+import { entryAdded, entryRemoved } from '../store/practiceLogSlice';
+import { dateKey, filterLogEntries } from '../utils/stats';
 import { validateLogEntry } from '../utils/validation';
 
 const PLATFORM_OPTIONS = ['Codeforces', 'LeetCode', 'AtCoder', 'CodeChef', 'Other'];
@@ -26,7 +26,7 @@ export default function PracticeLogPage() {
   const allEntries = useSelector((state) => state.practiceLog.entries);
   const { form, setForm, errors, field, validate } = useForm(emptyEntry());
   const [filters, setFilters] = useState({ search: '', platform: 'all', sort: 'newest' });
-  const entries = useSelector((state) => selectVisibleEntries(state, filters));
+  const entries = useMemo(() => filterLogEntries(allEntries, filters), [allEntries, filters]);
   const today = dateKey(new Date());
 
   const stats = useMemo(() => {
@@ -42,7 +42,15 @@ export default function PracticeLogPage() {
   const handleSubmit = (event) => {
     event.preventDefault();
     if (!validate(validateLogEntry, today)) return;
-    dispatch(entryAdded({ ...form, title: form.title.trim(), url: form.url.trim(), notes: form.notes.trim() }));
+    dispatch(
+      entryAdded({
+        ...form,
+        id: crypto.randomUUID(),
+        title: form.title.trim(),
+        url: form.url.trim(),
+        notes: form.notes.trim()
+      })
+    );
     setForm(emptyEntry());
     showToast('Problem logged');
   };
