@@ -3,8 +3,8 @@ import { Moon, Sun } from 'lucide-react';
 import { useUI } from '../context/contexts';
 
 export default function ThemeToggle() {
-  const { theme, setTheme } = useUI();
-  const isDark = theme === 'dark';
+  const { resolvedTheme, setTheme } = useUI();
+  const isDark = resolvedTheme === 'dark';
   return (
     <button
       type="button"

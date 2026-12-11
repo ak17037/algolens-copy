@@ -8,6 +8,7 @@ export default function ProfileChooser({ profiles, onSelect, onAdd, onRemove }) 
   const [removing, setRemoving] = useState(null);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const startRemove = (profile) => {
     setRemoving(profile);
@@ -17,9 +18,17 @@ export default function ProfileChooser({ profiles, onSelect, onAdd, onRemove }) 
 
   const confirmRemove = async (event) => {
     event.preventDefault();
-    const result = await onRemove(removing, password);
-    if (result.success) setRemoving(null);
-    else setError(result.message);
+    setError('');
+    setBusy(true);
+    try {
+      const result = await onRemove(removing, password);
+      if (result.success) setRemoving(null);
+      else setError(result.message);
+    } catch (err) {
+      setError(err?.message || 'Could not remove this profile.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -60,10 +69,10 @@ export default function ProfileChooser({ profiles, onSelect, onAdd, onRemove }) 
             onChange={(e) => setPassword(e.target.value)}
           />
           <div className="form-actions">
-            <button type="submit" className="btn btn-danger">
-              Remove profile
+            <button type="submit" className="btn btn-danger" disabled={busy}>
+              {busy ? 'Removing…' : 'Remove profile'}
             </button>
-            <button type="button" className="btn" onClick={() => setRemoving(null)}>
+            <button type="button" className="btn" onClick={() => setRemoving(null)} disabled={busy}>
               Cancel
             </button>
           </div>

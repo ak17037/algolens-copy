@@ -1,10 +1,11 @@
 import { CalendarClock, LayoutDashboard, Lightbulb, Link2, NotebookPen, Settings, Target, Users } from 'lucide-react';
 
-// The five supported platforms. `color` is used for charts, dots and card borders.
+// The five supported platforms. `color` is used for charts, dots and badges; `badge` is the 2-letter logo.
 export const PLATFORMS = [
   {
     id: 'codeforces',
     name: 'Codeforces',
+    badge: 'CF',
     color: '#257de0',
     sampleHandle: 'tourist',
     source: 'Official Codeforces API',
@@ -13,7 +14,8 @@ export const PLATFORMS = [
   {
     id: 'leetcode',
     name: 'LeetCode',
-    color: '#f47230',
+    badge: 'LC',
+    color: '#c2410c',
     sampleHandle: 'lee215',
     source: 'alfa-leetcode-api (community)',
     url: 'https://leetcode.com/u/'
@@ -21,7 +23,8 @@ export const PLATFORMS = [
   {
     id: 'atcoder',
     name: 'AtCoder',
-    color: '#00b894',
+    badge: 'AC',
+    color: '#047857',
     sampleHandle: 'chokudai',
     source: 'AtCoder Problems API (community)',
     url: 'https://atcoder.jp/users/'
@@ -29,6 +32,7 @@ export const PLATFORMS = [
   {
     id: 'codechef',
     name: 'CodeChef',
+    badge: 'CC',
     color: '#6a4ce2',
     sampleHandle: 'gennady.korotkevich',
     source: 'codechef-api (community)',
@@ -37,7 +41,8 @@ export const PLATFORMS = [
   {
     id: 'github',
     name: 'GitHub',
-    color: '#ee7fac',
+    badge: 'GH',
+    color: '#334155',
     sampleHandle: 'torvalds',
     source: 'Official GitHub API',
     url: 'https://github.com/'

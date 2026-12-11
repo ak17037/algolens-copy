@@ -16,6 +16,16 @@ export function validatePassword(password) {
   return '';
 }
 
+// 0 to 4 points, shown as a strength bar in Settings
+export function passwordStrength(password) {
+  let score = 0;
+  if (password.length >= 8) score++;
+  if (password.length >= 12) score++;
+  if (/[A-Za-z]/.test(password) && /\d/.test(password)) score++;
+  if (/[^A-Za-z0-9]/.test(password)) score++;
+  return score;
+}
+
 export function validateRegister({ name, email, password, confirm }) {
   const errors = validateLogin({ email, password: 'x' });
   if (name.trim().length < 2) errors.name = 'Enter your name (at least 2 characters).';

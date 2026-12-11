@@ -1,33 +1,36 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { UIContext } from './contexts';
 
-// Interface state shared by every page: light/dark theme, mobile menu, toast message
+// 'system' follows the device setting (light or dark)
+function resolveTheme(theme) {
+  if (theme !== 'system') return theme;
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+// Interface state shared by every page: theme, mobile menu and the toast message
 export function UIProvider({ children }) {
-  const [theme, setThemeState] = useState(() => localStorage.getItem('algolens_theme') ?? 'light');
+  const [theme, setThemeState] = useState(() => localStorage.getItem('algolens_theme') || 'light');
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState(null);
-  const timer = useRef(null);
+  const toastTimer = useRef(null); // useRef keeps the timer id between renders without causing a re-render
 
   // <html data-theme="dark"> switches the CSS colour variables
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.theme = resolveTheme(theme);
   }, [theme]);
 
-  const setTheme = useCallback((next) => {
+  const setTheme = (next) => {
     setThemeState(next);
     localStorage.setItem('algolens_theme', next);
-  }, []);
+  };
 
-  // Show a short message for 3.5 seconds
+  // Show a short message for 3.5 seconds. useCallback keeps it the same function between renders.
   const showToast = useCallback((message) => {
-    clearTimeout(timer.current);
+    clearTimeout(toastTimer.current);
     setToast(message);
-    timer.current = setTimeout(() => setToast(null), 3500);
+    toastTimer.current = setTimeout(() => setToast(null), 3500);
   }, []);
 
-  const value = useMemo(
-    () => ({ theme, setTheme, menuOpen, setMenuOpen, toast, showToast }),
-    [theme, setTheme, menuOpen, toast, showToast]
-  );
+  const value = { theme, resolvedTheme: resolveTheme(theme), setTheme, menuOpen, setMenuOpen, toast, showToast };
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
 }

@@ -3,8 +3,8 @@ import platformsReducer from './platformsSlice';
 import goalsReducer from './goalsSlice';
 import practiceLogReducer from './practiceLogSlice';
 
-// Redux holds the app's data (platform stats, goals, practice log).
-// React Context holds the session and UI state (logged-in user, theme, toast).
+// Redux Toolkit holds the app's data: platform stats, goals and the practice log.
+// React Context holds the logged-in user and the interface state (theme, menu, toast).
 export const createAppStore = (preloadedState) =>
   configureStore({
     reducer: { platforms: platformsReducer, goals: goalsReducer, practiceLog: practiceLogReducer },

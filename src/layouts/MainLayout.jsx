@@ -6,9 +6,8 @@ import TopBar from '../components/TopBar';
 import Toast from '../components/Toast';
 import { Loader } from '../components/StatusMessage';
 import { useAuth, useUI } from '../context/contexts';
-import usePersistUserData from '../hooks/usePersistUserData';
-import { userDataCleared } from '../store/userDataActions';
-import { selectSummary } from '../store/platformsSlice';
+import { loadUserData, saveUserData } from '../services/auth';
+import { userDataCleared, userDataLoaded } from '../store/userDataActions';
 import { NAV_ITEMS } from '../config/platforms';
 
 // Layout for every logged-in page: sidebar + top bar + the current page (<Outlet />)
@@ -18,13 +17,38 @@ export default function MainLayout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const isDataReady = usePersistUserData();
-  const { connectedCount } = useSelector(selectSummary);
+  const { ownerId, accounts } = useSelector((state) => state.platforms);
+  const goals = useSelector((state) => state.goals);
+  const practiceLog = useSelector((state) => state.practiceLog.entries);
   const page = NAV_ITEMS.find((item) => pathname.startsWith(item.path));
+  const isDataReady = ownerId === user.userId;
 
-  // useCallback keeps these functions the same between renders, so the memoized Sidebar doesn't re-render
+  // 1. After login, put this profile's saved data into Redux
+  useEffect(() => {
+    dispatch(userDataLoaded({ userId: user.userId, data: loadUserData(user.userId) }));
+  }, [user.userId, dispatch]);
+
+  // 2. Whenever the data changes, save it again in localStorage
+  useEffect(() => {
+    if (isDataReady) saveUserData(user.userId, { accounts, goals, practiceLog });
+  }, [isDataReady, user.userId, accounts, goals, practiceLog]);
+
+  // Browser tab title for each page
+  useEffect(() => {
+    document.title = `${page ? page.label : 'AlgoLens'} · AlgoLens`;
+  }, [page]);
+
+  // Close the mobile menu with the Escape key (the cleanup removes the listener)
+  useEffect(() => {
+    const handleKey = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [setMenuOpen]);
+
+  // useCallback keeps these functions the same between renders, so the memoized Sidebar does not re-render
   const closeMenu = useCallback(() => setMenuOpen(false), [setMenuOpen]);
-  const openMenu = useCallback(() => setMenuOpen(true), [setMenuOpen]);
   const leave = useCallback(
     (to) => {
       dispatch(userDataCleared());
@@ -36,23 +60,12 @@ export default function MainLayout() {
   const handleLogout = useCallback(() => leave('/'), [leave]);
   const handleSwitchProfile = useCallback(() => leave('/login'), [leave]);
 
-  // Browser tab title for each page
-  useEffect(() => {
-    document.title = `${page?.label ?? 'AlgoLens'} · AlgoLens`;
-  }, [page]);
-
   return (
     <div className="app-shell">
-      <Sidebar
-        connectedCount={connectedCount}
-        isOpen={menuOpen}
-        onClose={closeMenu}
-        onLogout={handleLogout}
-        onSwitchProfile={handleSwitchProfile}
-      />
+      <Sidebar isOpen={menuOpen} onClose={closeMenu} onLogout={handleLogout} onSwitchProfile={handleSwitchProfile} />
       {menuOpen && <div className="backdrop" onClick={closeMenu} />}
       <div className="app-content">
-        <TopBar page={page} user={user} onOpenMenu={openMenu} />
+        <TopBar page={page} user={user} onOpenMenu={() => setMenuOpen(true)} />
         <main className="main">
           {isDataReady ? (
             <Suspense fallback={<Loader />}>

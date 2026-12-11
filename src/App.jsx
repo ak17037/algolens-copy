@@ -8,7 +8,7 @@ import MainLayout from './layouts/MainLayout';
 import ProtectedRoute from './layouts/ProtectedRoute';
 import { Loader, StatusMessage } from './components/StatusMessage';
 
-// Code splitting: each page's code is downloaded only when it is first visited
+// Lazy loading (code splitting): each page's code is downloaded only when the page is first opened
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
@@ -39,7 +39,7 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
-        {/* Logged-in pages: nested routes render inside MainLayout's <Outlet /> */}
+        {/* Nested routes: every logged-in page is drawn inside MainLayout's <Outlet /> */}
         <Route
           element={
             <ProtectedRoute>
@@ -49,6 +49,7 @@ export function AppRoutes() {
         >
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/platforms" element={<PlatformsPage />} />
+          {/* Dynamic route: :platformId is read with useParams() */}
           <Route path="/platforms/:platformId" element={<PlatformDetailPage />} />
           <Route path="/contests" element={<ContestsPage />} />
           <Route path="/recommend" element={<RecommendPage />} />
