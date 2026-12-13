@@ -20,9 +20,11 @@ export default function usePersistUserData() {
   useEffect(() => {
     if (!user || ownerId === user.userId) return undefined;
     let cancelled = false;
-    loadProfileData(user.userId, user.dataKey).then((data) => {
-      if (!cancelled) dispatch(userDataLoaded({ userId: user.userId, data }));
-    });
+    loadProfileData(user.userId, user.dataKey)
+      .catch(() => null)
+      .then((data) => {
+        if (!cancelled) dispatch(userDataLoaded({ userId: user.userId, data }));
+      });
     return () => {
       cancelled = true;
     };
@@ -31,7 +33,9 @@ export default function usePersistUserData() {
   useEffect(() => {
     if (!isLoaded) return;
     const snapshot = { accounts, goals, practiceLog };
-    saveQueue.current = saveQueue.current.then(() => saveProfileData(user.userId, user.dataKey, snapshot));
+    saveQueue.current = saveQueue.current
+      .then(() => saveProfileData(user.userId, user.dataKey, snapshot))
+      .catch(() => {});
   }, [isLoaded, user, accounts, goals, practiceLog]);
 
   return isLoaded;

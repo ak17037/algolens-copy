@@ -47,6 +47,7 @@ export default function LoginPage() {
   const choose = (profile) => {
     setSelected(profile);
     setForm({ ...EMPTY, email: profile.email });
+    setErrors({});
     setMessage('');
   };
 
@@ -64,17 +65,30 @@ export default function LoginPage() {
     setMessage('');
     if (!validate(isRegister ? validateRegister : validateLogin)) return;
     setBusy(true);
-    const result = isRegister ? await register(form) : await login(form.email, form.password);
-    setBusy(false);
-    if (result.success) return navigate(destination, { replace: true });
-    setMessage(result.message);
-    passwordRef.current?.focus();
+    try {
+      const result = isRegister ? await register(form) : await login(form.email, form.password);
+      if (result.success) return navigate(destination, { replace: true });
+      setMessage(result.message);
+      passwordRef.current?.focus();
+    } catch (err) {
+      setMessage(err?.message || 'Could not check your password. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleDemo = async () => {
+    setMessage('');
     setBusy(true);
-    await loginDemo();
-    navigate(destination, { replace: true });
+    try {
+      const result = await loginDemo();
+      if (result?.success) return navigate(destination, { replace: true });
+      setMessage(result?.message || 'Could not open the demo account.');
+    } catch (err) {
+      setMessage(err?.message || 'Could not open the demo account.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const titles = {
