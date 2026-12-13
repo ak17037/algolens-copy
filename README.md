@@ -79,7 +79,7 @@ src/
 └── test/                   test setup, renderWithProviders, mockFetch
 ```
 
-The whole `src` folder is under 4,000 lines (about 3,500 of app code and 450 of tests), in 54 files.
+The whole `src` folder is under 4,000 lines (about 3,650 of app code and 120 of tests), in 51 files.
 
 ## 5. State management: why both Redux and Context?
 
@@ -117,12 +117,13 @@ Use **"Try the demo account"** and then **"Use sample profiles"** on the Platfor
 
 ## 8. Testing
 
-The project has 27 tests in 4 files, with about 64% statement coverage. They cover:
+The project has 5 simple UI tests in `src/pages/__tests__/pages.test.jsx`. They open a real page, click and type like a user, and check what is shown. The internet is replaced by a fake `fetch`.
 
-- `utils`: validation rules, goal maths, recommender, heatmap calendar and streaks, contest filter, formatting
-- `services`: crypto (salted hash, encrypt/decrypt, wrong key fails), auth (no plain-text password, login errors, lockout, password change keeps the data, remove profile), Codeforces and LeetCode APIs with a fake `fetch` (success, unknown user, network failure)
-- `store`: platform thunk (loading → success / error), summary selector, practice log add/filter/sort/remove, load and clear per user
-- `pages`: protected redirect, 404, login errors and focus, sign-up, profile chooser remove, platform connect with API error, goal form, LeetCode compare
+1. The goals page cannot be opened without login
+2. Login shows an error when the form is empty
+3. Sign up opens the dashboard
+4. Connecting a wrong username shows an error
+5. Compare shows the solved problems of two users
 
 ## 9. Deployment (Vercel)
 
