@@ -45,18 +45,26 @@ export default function SettingsPage() {
   const savePassword = async (event) => {
     event.preventDefault();
     if (!password.validate(validatePasswordChange)) return;
-    const result = await changePassword(password.form.current, password.form.next);
-    if (!result.success) return password.setErrors({ current: result.message });
-    password.setForm({ current: '', next: '', confirm: '' });
-    showToast('Password updated');
+    try {
+      const result = await changePassword(password.form.current, password.form.next);
+      if (!result.success) return password.setErrors({ current: result.message });
+      password.setForm({ current: '', next: '', confirm: '' });
+      showToast('Password updated');
+    } catch (err) {
+      password.setErrors({ current: err?.message || 'Could not change password.' });
+    }
   };
 
   // Asks for the password, so nobody can delete a profile by accident
   const deleteProfile = async (event) => {
     event.preventDefault();
-    const result = await removeProfile(user.userId, remove.form.password);
-    if (!result.success) return remove.setErrors({ password: result.message });
-    dispatch(userDataCleared()); // the route guard now sends us to /login
+    try {
+      const result = await removeProfile(user.userId, remove.form.password);
+      if (!result.success) return remove.setErrors({ password: result.message });
+      dispatch(userDataCleared()); // the route guard now sends us to /login
+    } catch (err) {
+      remove.setErrors({ password: err?.message || 'Could not remove profile.' });
+    }
   };
 
   // Build a JSON file in the browser and download it
