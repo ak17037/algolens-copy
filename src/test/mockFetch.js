@@ -1,13 +1,18 @@
 import { vi } from 'vitest';
 
-// Replace window.fetch with a fake that answers each URL from a list of [pattern, status, body]
-export function mockFetch(routes) {
-  const fetchMock = vi.fn(async (url) => {
-    const route = routes.find(([pattern]) => url.includes(pattern));
-    if (!route) throw new TypeError('Failed to fetch');
-    const [, status, body] = route;
-    return { ok: status >= 200 && status < 300, status, json: async () => body };
-  });
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
+// Makes a fake fetch, so the tests never use the real internet.
+// answers is a list like: [{ url: '/solved', status: 200, body: { solvedProblem: 10 } }]
+export function mockFetch(answers) {
+  async function fakeFetch(url) {
+    const answer = answers.find((item) => url.includes(item.url));
+    if (!answer) {
+      throw new TypeError('Failed to fetch'); // same error as when there is no internet
+    }
+    return {
+      ok: answer.status === 200,
+      status: answer.status,
+      json: async () => answer.body
+    };
+  }
+  vi.stubGlobal('fetch', fakeFetch);
 }

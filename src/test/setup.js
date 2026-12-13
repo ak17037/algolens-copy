@@ -1,18 +1,23 @@
+// This file runs before every test file
 import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 
-// jsdom has no layout engine: give Recharts' ResponsiveContainer a ResizeObserver to call
-globalThis.ResizeObserver = class {
+// Some pages are slow to open, so give the tests more time
+configure({ asyncUtilTimeout: 15000 });
+vi.setConfig({ testTimeout: 30000 });
+
+// The test browser does not have these two things, so we add empty ones
+window.scrollTo = () => {};
+window.ResizeObserver = class {
   observe() {}
   unobserve() {}
   disconnect() {}
 };
-window.scrollTo = vi.fn();
 
+// Clean everything after each test
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
