@@ -1,113 +1,259 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { mockFetch } from '../../test/mockFetch';
 import { decryptJson, encryptJson, pbkdf2, randomSalt } from '../crypto';
-import * as auth from '../auth';
+import {
+  changePassword,
+  getSession,
+  listProfiles,
+  loadProfileData,
+  loginUser,
+  logoutUser,
+  registerUser,
+  removeProfile,
+  saveProfileData
+} from '../auth';
 import { fetchCodeforces, fetchLeetCode } from '../platforms';
 
+// This user is used in many tests
+const asha = { name: 'Asha', email: 'asha@test.com', password: 'secret123' };
+
 describe('crypto', () => {
-  it('hashes with a salt and encrypts/decrypts data', async () => {
+  test('same password and same salt give the same hash', async () => {
     const salt = randomSalt();
-    expect(await pbkdf2('secret123', salt)).toBe(await pbkdf2('secret123', salt));
-    expect(await pbkdf2('secret123', randomSalt())).not.toBe(await pbkdf2('secret123', salt));
-    const key = await pbkdf2('secret123', salt);
+    const hash1 = await pbkdf2('secret123', salt);
+    const hash2 = await pbkdf2('secret123', salt);
+    expect(hash1).toBe(hash2);
+  });
+
+  test('same password with a different salt gives a different hash', async () => {
+    const hash1 = await pbkdf2('secret123', randomSalt());
+    const hash2 = await pbkdf2('secret123', randomSalt());
+    expect(hash1).not.toBe(hash2);
+  });
+
+  test('encrypts data and decrypts it again', async () => {
+    const key = await pbkdf2('secret123', randomSalt());
     const encrypted = await encryptJson(key, { target: 300 });
-    expect(encrypted.data).not.toContain('target');
-    expect(await decryptJson(key, encrypted)).toEqual({ target: 300 });
-    await expect(decryptJson(await pbkdf2('other', salt), encrypted)).rejects.toThrow();
+    const decrypted = await decryptJson(key, encrypted);
+    expect(decrypted).toEqual({ target: 300 });
+  });
+
+  test('a wrong key cannot decrypt the data', async () => {
+    const key = await pbkdf2('secret123', randomSalt());
+    const wrongKey = await pbkdf2('wrong123', randomSalt());
+    const encrypted = await encryptJson(key, { target: 300 });
+    await expect(decryptJson(wrongKey, encrypted)).rejects.toThrow();
   });
 });
 
-describe('auth', () => {
-  const account = { name: 'Asha', email: 'Asha@Test.dev', password: 'secret123' };
+describe('sign up and login', () => {
+  test('sign up creates a profile and logs in', async () => {
+    const result = await registerUser(asha);
+    expect(result.success).toBe(true);
+    expect(getSession().name).toBe('Asha');
+  });
 
-  it('registers a profile without storing the password', async () => {
-    expect((await auth.registerUser(account)).success).toBe(true);
+  test('the real password is never saved', async () => {
+    await registerUser(asha);
     expect(localStorage.getItem('algolens_users')).not.toContain('secret123');
-    expect(auth.getSession()).toMatchObject({ name: 'Asha', email: 'asha@test.dev' });
-    expect((await auth.registerUser(account)).success).toBe(false);
   });
 
-  it('gives clear login errors and locks after 5 wrong passwords', async () => {
-    await auth.registerUser(account);
-    expect((await auth.loginUser('none@test.dev', 'x')).message).toMatch(/No profile/);
-    expect((await auth.loginUser('asha@test.dev', 'wrong')).message).toMatch(/4 attempts left/);
-    for (let i = 0; i < 4; i++) await auth.loginUser('asha@test.dev', 'wrong');
-    expect((await auth.loginUser('asha@test.dev', 'secret123')).message).toMatch(/Try again in \d+ seconds/);
-    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31000);
-    expect((await auth.loginUser('asha@test.dev', 'secret123')).success).toBe(true);
+  test('the same email cannot sign up two times', async () => {
+    await registerUser(asha);
+    const result = await registerUser(asha);
+    expect(result.success).toBe(false);
   });
 
-  it('saves encrypted data and keeps it after a password change', async () => {
-    const { user } = await auth.registerUser(account);
-    await auth.saveProfileData(user.userId, user.dataKey, { goals: { targetSolved: 321 } });
-    expect(localStorage.getItem(`algolens_data_${user.userId}`)).not.toContain('321');
-
-    const changed = await auth.changePassword(user, 'secret123', 'newpass123');
-    expect(changed.success).toBe(true);
-    expect(await auth.loadProfileData(user.userId, changed.user.dataKey)).toEqual({ goals: { targetSolved: 321 } });
-    expect((await auth.loginUser('asha@test.dev', 'secret123')).success).toBe(false);
+  test('login works with the correct password', async () => {
+    await registerUser(asha);
+    logoutUser();
+    const result = await loginUser('asha@test.com', 'secret123');
+    expect(result.success).toBe(true);
   });
 
-  it('removes a profile only with its password', async () => {
-    const { user } = await auth.registerUser(account);
-    expect((await auth.removeProfile(user.userId, 'wrong')).success).toBe(false);
-    expect((await auth.removeProfile(user.userId, 'secret123')).success).toBe(true);
-    expect(auth.listProfiles()).toEqual([]);
-    expect(auth.getSession()).toBeNull();
+  test('login fails with a wrong password', async () => {
+    await registerUser(asha);
+    const result = await loginUser('asha@test.com', 'wrong');
+    expect(result.success).toBe(false);
+    expect(result.message).toBe('Incorrect password. 4 attempts left.');
+  });
+
+  test('login fails when the email is not found', async () => {
+    const result = await loginUser('nobody@test.com', 'secret123');
+    expect(result.message).toBe('No profile uses this email. Create one first.');
+  });
+
+  test('login is blocked after 5 wrong passwords', async () => {
+    await registerUser(asha);
+    for (let i = 0; i < 5; i++) {
+      await loginUser('asha@test.com', 'wrong');
+    }
+    // Now even the correct password does not work
+    const result = await loginUser('asha@test.com', 'secret123');
+    expect(result.success).toBe(false);
+    expect(result.message).toContain('Too many wrong passwords');
+  });
+
+  test('login works again when the block time is over', async () => {
+    await registerUser(asha);
+    const oneSecondAgo = Date.now() - 1000;
+    localStorage.setItem('algolens_lockout', JSON.stringify({ 'asha@test.com': { fails: 0, until: oneSecondAgo } }));
+    const result = await loginUser('asha@test.com', 'secret123');
+    expect(result.success).toBe(true);
   });
 });
 
-describe('platform APIs', () => {
-  it('turns Codeforces answers into one profile', async () => {
+describe('saved data', () => {
+  test('saves the data and loads it again', async () => {
+    const { user } = await registerUser(asha);
+    await saveProfileData(user.userId, user.dataKey, { target: 321 });
+    const data = await loadProfileData(user.userId, user.dataKey);
+    expect(data).toEqual({ target: 321 });
+  });
+
+  test('the saved data is encrypted', async () => {
+    const { user } = await registerUser(asha);
+    await saveProfileData(user.userId, user.dataKey, { target: 321 });
+    const saved = localStorage.getItem('algolens_data_' + user.userId);
+    expect(saved).not.toBe(null);
+    expect(saved).not.toContain('target');
+  });
+
+  test('the data is still there after changing the password', async () => {
+    const { user } = await registerUser(asha);
+    await saveProfileData(user.userId, user.dataKey, { target: 321 });
+    const result = await changePassword(user, 'secret123', 'newpass123');
+    expect(result.success).toBe(true);
+    const data = await loadProfileData(user.userId, result.user.dataKey);
+    expect(data).toEqual({ target: 321 });
+  });
+
+  test('the old password stops working after changing it', async () => {
+    const { user } = await registerUser(asha);
+    await changePassword(user, 'secret123', 'newpass123');
+    const result = await loginUser('asha@test.com', 'secret123');
+    expect(result.success).toBe(false);
+  });
+});
+
+describe('remove profile', () => {
+  test('does not remove the profile with a wrong password', async () => {
+    const { user } = await registerUser(asha);
+    const result = await removeProfile(user.userId, 'wrong');
+    expect(result.success).toBe(false);
+    expect(listProfiles().length).toBe(1);
+  });
+
+  test('removes the profile with the correct password', async () => {
+    const { user } = await registerUser(asha);
+    const result = await removeProfile(user.userId, 'secret123');
+    expect(result.success).toBe(true);
+    expect(listProfiles()).toEqual([]);
+    expect(getSession()).toBe(null);
+  });
+});
+
+describe('old profiles', () => {
+  // Very old profiles saved the password as normal text
+  const oldUser = { id: 'old1', name: 'Ravi', email: 'ravi@test.com', password: 'oldpass1' };
+
+  test('an old profile can log in and its password gets hashed', async () => {
+    localStorage.setItem('algolens_users', JSON.stringify([oldUser]));
+    const result = await loginUser('ravi@test.com', 'oldpass1');
+    expect(result.success).toBe(true);
+    expect(localStorage.getItem('algolens_users')).not.toContain('oldpass1');
+  });
+
+  test('an old profile keeps its data after login', async () => {
+    localStorage.setItem('algolens_users', JSON.stringify([oldUser]));
+    localStorage.setItem('algolens_data_old1', JSON.stringify({ target: 150 }));
+    const result = await loginUser('ravi@test.com', 'oldpass1');
+    const data = await loadProfileData('old1', result.user.dataKey);
+    expect(data).toEqual({ target: 150 });
+  });
+
+  test('an old profile can be removed only with its password', async () => {
+    localStorage.setItem('algolens_users', JSON.stringify([oldUser]));
+    const wrong = await removeProfile('old1', 'wrong');
+    expect(wrong.success).toBe(false);
+    const correct = await removeProfile('old1', 'oldpass1');
+    expect(correct.success).toBe(true);
+  });
+
+  test('an old session without a data key is not used', () => {
+    const tomorrow = Date.now() + 24 * 60 * 60 * 1000;
+    localStorage.setItem('algolens_session', JSON.stringify({ userId: 'old1', expiresAt: tomorrow }));
+    expect(getSession()).toBe(null);
+  });
+
+  test('nothing is deleted when the old key is broken', async () => {
+    const { user } = await registerUser(asha);
+    await saveProfileData(user.userId, user.dataKey, { target: 200 });
+    const dataBefore = localStorage.getItem('algolens_data_' + user.userId);
+
+    // Add a broken old key to the saved profile
+    const users = JSON.parse(localStorage.getItem('algolens_users'));
+    users[0].lockedDataKey = { iv: randomSalt(), data: randomSalt() };
+    localStorage.setItem('algolens_users', JSON.stringify(users));
+
+    const result = await loginUser('asha@test.com', 'secret123');
+    expect(result.success).toBe(false);
+    expect(result.message).toContain('Nothing was deleted');
+    expect(localStorage.getItem('algolens_data_' + user.userId)).toBe(dataBefore);
+    expect(localStorage.getItem('algolens_users')).toContain('lockedDataKey');
+  });
+});
+
+describe('Codeforces and LeetCode', () => {
+  test('gets a Codeforces profile', async () => {
     const problem = { contestId: 1, index: 'A', rating: 1300, tags: ['dp'] };
+    const info = [{ handle: 'tourist', rating: 3500 }];
+    const contests = [{ ratingUpdateTimeSeconds: 1, newRating: 1500, contestName: 'Round 1' }];
+    // The same problem is accepted two times, but it must count as one
+    const submissions = [
+      { verdict: 'OK', problem: problem, creationTimeSeconds: 1 },
+      { verdict: 'OK', problem: problem, creationTimeSeconds: 2 }
+    ];
     mockFetch([
-      [
-        'user.info',
-        200,
-        { status: 'OK', result: [{ handle: 'tourist', rating: 3500, maxRating: 3800, rank: 'legendary grandmaster' }] }
-      ],
-      [
-        'user.rating',
-        200,
-        { status: 'OK', result: [{ ratingUpdateTimeSeconds: 1, newRating: 1500, contestName: 'R1' }] }
-      ],
-      [
-        'user.status',
-        200,
-        { status: 'OK', result: [1, 2].map((t) => ({ verdict: 'OK', problem, creationTimeSeconds: t })) }
-      ]
+      { url: 'user.info', status: 200, body: { status: 'OK', result: info } },
+      { url: 'user.rating', status: 200, body: { status: 'OK', result: contests } },
+      { url: 'user.status', status: 200, body: { status: 'OK', result: submissions } }
     ]);
     const data = await fetchCodeforces('tourist');
-    expect(data).toMatchObject({ rating: 3500, solved: 1, contests: 1, solvedIds: ['1A'], tagCounts: { dp: 1 } });
+    expect(data.rating).toBe(3500);
+    expect(data.contests).toBe(1);
+    expect(data.solved).toBe(1);
+    expect(data.solvedIds).toEqual(['1A']);
+    expect(data.tagCounts).toEqual({ dp: 1 });
     expect(data.byDifficulty[1]).toEqual({ label: '1200–1399', value: 1 });
   });
 
-  it('reports unknown users and network failures', async () => {
-    mockFetch([['user.info', 400, { status: 'FAILED', comment: 'handles: User with handle zz not found' }]]);
-    await expect(fetchCodeforces('zz')).rejects.toThrow('No Codeforces user named "zz".');
-    mockFetch([]);
-    await expect(fetchLeetCode('lee215')).rejects.toThrow(/Could not reach the server/);
+  test('shows an error when the Codeforces user is not found', async () => {
+    mockFetch([{ url: 'user.info', status: 400, body: { status: 'FAILED', comment: 'User abc not found' } }]);
+    await expect(fetchCodeforces('abc')).rejects.toThrow('No Codeforces user named "abc".');
   });
 
-  it('reads LeetCode solved counts and contest history', async () => {
+  test('gets a LeetCode profile', async () => {
+    const solved = { solvedProblem: 10, easySolved: 5, mediumSolved: 4, hardSolved: 1 };
+    const contest = {
+      contestRating: 1800.4,
+      contestAttend: 1,
+      contestParticipation: [{ attended: true, rating: 1800.4, contest: { startTime: 1, title: 'Weekly 1' } }]
+    };
     mockFetch([
-      ['/solved', 200, { solvedProblem: 10, easySolved: 5, mediumSolved: 4, hardSolved: 1 }],
-      [
-        '/contest',
-        200,
-        {
-          contestRating: 1800.4,
-          contestAttend: 1,
-          contestParticipation: [{ attended: true, rating: 1800.4, contest: { startTime: 1, title: 'W1' } }]
-        }
-      ]
+      { url: '/solved', status: 200, body: solved },
+      { url: '/contest', status: 200, body: contest }
     ]);
-    expect(await fetchLeetCode('lee215')).toMatchObject({
-      solved: 10,
-      hard: 1,
-      rating: 1800,
-      maxRating: 1800,
-      contests: 1
-    });
+    const data = await fetchLeetCode('asha');
+    expect(data.solved).toBe(10);
+    expect(data.hard).toBe(1);
+    expect(data.rating).toBe(1800);
+    expect(data.maxRating).toBe(1800);
+    expect(data.contests).toBe(1);
+  });
+
+  test('shows an error when there is no internet', async () => {
+    mockFetch([]);
+    await expect(fetchLeetCode('asha')).rejects.toThrow('Could not reach the server');
   });
 });
